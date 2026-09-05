@@ -1,0 +1,35 @@
+package com.unified.automation.repository;
+
+import com.unified.automation.entity.ExecutionLog;
+import com.unified.automation.entity.ExecutionStatus;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+public interface ExecutionLogRepository extends JpaRepository<ExecutionLog, Long> {
+
+    long countByStatus(ExecutionStatus status);
+
+    List<ExecutionLog> findTop10ByOrderByStartedAtDesc();
+
+    List<ExecutionLog> findByWorkflowIdOrderByStartedAtDesc(Long workflowId);
+
+    long countByWorkflowOrganizationIdAndStatus(Long organizationId, ExecutionStatus status);
+
+    long countByWorkflowOrganizationIdAndTaskIsNullAndStartedAtBetween(Long organizationId,
+                                                                       LocalDateTime startedAt,
+                                                                       LocalDateTime endedAt);
+
+    List<ExecutionLog> findTop10ByWorkflowOrganizationIdOrderByStartedAtDesc(Long organizationId);
+
+    List<ExecutionLog> findTop20ByWorkflowOrganizationIdAndTaskIsNullAndStartedAtBetweenOrderByStartedAtDesc(Long organizationId,
+                                                                                                               LocalDateTime startedAt,
+                                                                                                               LocalDateTime endedAt);
+
+    List<ExecutionLog> findByWorkflowIdAndWorkflowOrganizationIdOrderByStartedAtDesc(Long workflowId, Long organizationId);
+
+    long countByStartedAtBefore(LocalDateTime cutoff);
+
+    long deleteByStartedAtBefore(LocalDateTime cutoff);
+}

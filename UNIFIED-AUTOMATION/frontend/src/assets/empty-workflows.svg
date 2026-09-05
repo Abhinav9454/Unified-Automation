@@ -1,0 +1,12 @@
+<svg width="320" height="220" viewBox="0 0 320 220" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc">
+  <title id="title">No workflow data</title>
+  <desc id="desc">Illustration of connected workflow cards.</desc>
+  <rect x="32" y="34" width="256" height="152" rx="24" fill="#EEF6FF"/>
+  <rect x="64" y="70" width="72" height="46" rx="14" fill="white" stroke="#BFDBFE" stroke-width="2"/>
+  <rect x="184" y="70" width="72" height="46" rx="14" fill="white" stroke="#99F6E4" stroke-width="2"/>
+  <rect x="124" y="134" width="72" height="46" rx="14" fill="white" stroke="#C7D2FE" stroke-width="2"/>
+  <path d="M136 93H184M100 116L136 134M220 116L184 134" stroke="#2563EB" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="100" cy="93" r="10" fill="#2563EB"/>
+  <circle cx="220" cy="93" r="10" fill="#14B8A6"/>
+  <circle cx="160" cy="157" r="10" fill="#6366F1"/>
+</svg>
