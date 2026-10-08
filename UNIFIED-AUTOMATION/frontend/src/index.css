@@ -29,6 +29,34 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Modern Precision Scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(15, 118, 110, 0.22);
+  border-radius: 999px;
+  transition: background 160ms ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(15, 118, 110, 0.45);
+}
+
+body[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: rgba(45, 212, 191, 0.22);
+}
+
+body[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(45, 212, 191, 0.5);
+}
+
 body {
   background:
     radial-gradient(circle at 15% 5%, rgba(15, 118, 110, 0.2), transparent 30%),
@@ -642,20 +670,36 @@ body[data-theme="dark"] {
   color: #102a43;
 }
 
-.ant-typography-secondary,
-.ant-typography.ant-typography-secondary,
-.ant-statistic-title,
-.ant-form-item-label > label,
-.ant-table-thead > tr > th {
+body:not([data-theme="dark"]) .ant-typography-secondary,
+body:not([data-theme="dark"]) .ant-typography.ant-typography-secondary,
+body:not([data-theme="dark"]) .ant-statistic-title,
+body:not([data-theme="dark"]) .ant-form-item-label > label,
+body:not([data-theme="dark"]) .ant-table-thead > tr > th {
   color: #486176 !important;
 }
 
-.ant-card-head-title,
-.ant-statistic-content,
-.ant-table-tbody > tr > td,
-.ant-descriptions-item-label,
-.ant-descriptions-item-content {
+body:not([data-theme="dark"]) .ant-card-head-title,
+body:not([data-theme="dark"]) .ant-statistic-content,
+body:not([data-theme="dark"]) .ant-table-tbody > tr > td,
+body:not([data-theme="dark"]) .ant-descriptions-item-label,
+body:not([data-theme="dark"]) .ant-descriptions-item-content {
   color: #102a43 !important;
+}
+
+body[data-theme="dark"] .ant-typography-secondary,
+body[data-theme="dark"] .ant-typography.ant-typography-secondary,
+body[data-theme="dark"] .ant-statistic-title,
+body[data-theme="dark"] .ant-form-item-label > label,
+body[data-theme="dark"] .ant-table-thead > tr > th {
+  color: #94a3b8 !important;
+}
+
+body[data-theme="dark"] .ant-card-head-title,
+body[data-theme="dark"] .ant-statistic-content,
+body[data-theme="dark"] .ant-table-tbody > tr > td,
+body[data-theme="dark"] .ant-descriptions-item-label,
+body[data-theme="dark"] .ant-descriptions-item-content {
+  color: #f1f5f9 !important;
 }
 
 .app-shell {
@@ -1061,6 +1105,74 @@ body[data-theme="dark"] {
   color: #102a43;
   cursor: pointer;
   transition: transform 160ms ease, background 160ms ease, box-shadow 160ms ease;
+}
+
+/* Dark Mode Header Overrides & Search Chip */
+body[data-theme="dark"] .app-header {
+  border-bottom: 1px solid rgba(45, 212, 191, 0.12) !important;
+  background: rgba(9, 20, 18, 0.88) !important;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45) !important;
+}
+
+body[data-theme="dark"] .header-title {
+  color: #f8fafc !important;
+}
+
+body[data-theme="dark"] .header-eyebrow {
+  color: #94a3b8 !important;
+}
+
+body[data-theme="dark"] .header-search {
+  border-color: rgba(45, 212, 191, 0.18) !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+}
+
+body[data-theme="dark"] .header-search:hover,
+body[data-theme="dark"] .header-search:focus-within {
+  border-color: rgba(45, 212, 191, 0.38) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4) !important;
+}
+
+body[data-theme="dark"] .header-search input {
+  color: #f8fafc !important;
+}
+
+body[data-theme="dark"] .header-icon-button {
+  color: #2dd4bf !important;
+}
+
+body[data-theme="dark"] .header-icon-button:hover,
+body[data-theme="dark"] .user-menu:hover {
+  color: #2dd4bf !important;
+  background: rgba(45, 212, 191, 0.12) !important;
+}
+
+body[data-theme="dark"] .user-menu {
+  color: #f8fafc !important;
+}
+
+body[data-theme="dark"] .user-menu span {
+  color: #f8fafc !important;
+}
+
+.search-kbd-chip {
+  display: inline-block;
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: 700;
+  font-family: inherit;
+  border-radius: 5px;
+  background: rgba(15, 118, 110, 0.08);
+  border: 1px solid rgba(15, 118, 110, 0.18);
+  color: var(--color-primary);
+  line-height: 1.2;
+}
+
+body[data-theme="dark"] .search-kbd-chip {
+  background: rgba(45, 212, 191, 0.14);
+  border-color: rgba(45, 212, 191, 0.28);
+  color: #2dd4bf;
 }
 
 .user-menu:hover {

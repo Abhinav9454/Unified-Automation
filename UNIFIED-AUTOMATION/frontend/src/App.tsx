@@ -1,5 +1,5 @@
 import { App as AntApp, ConfigProvider } from "antd";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Provider } from "react-redux";
 import { BrowserRouter } from "react-router-dom";
 import { ErrorBoundary } from "./components/common/ErrorBoundary";
@@ -9,7 +9,7 @@ import { useLazyGetMeQuery } from "./services/authService";
 import { store } from "./store";
 import { useAppDispatch, useAppSelector } from "./store/hooks";
 import { logout, setCurrentUser } from "./store/slices/authSlice";
-import { theme } from "./styles/theme";
+import { getThemeConfig } from "./styles/theme";
 
 function Bootstrapper() {
   const dispatch = useAppDispatch();
@@ -73,19 +73,29 @@ function ThemeSync() {
   return null;
 }
 
+function ThemedApp() {
+  const themeMode = useAppSelector((state) => state.ui.theme);
+  const isDark = themeMode === "dark";
+  const dynamicTheme = useMemo(() => getThemeConfig(isDark), [isDark]);
+
+  return (
+    <ConfigProvider theme={dynamicTheme}>
+      <AntApp>
+        <ErrorBoundary>
+          <BrowserRouter future={{ v7_startTransition: true }}>
+            <ThemeSync />
+            <Bootstrapper />
+          </BrowserRouter>
+        </ErrorBoundary>
+      </AntApp>
+    </ConfigProvider>
+  );
+}
+
 function App() {
   return (
     <Provider store={store}>
-      <ConfigProvider theme={theme}>
-        <AntApp>
-          <ErrorBoundary>
-            <BrowserRouter future={{ v7_startTransition: true }}>
-              <ThemeSync />
-              <Bootstrapper />
-            </BrowserRouter>
-          </ErrorBoundary>
-        </AntApp>
-      </ConfigProvider>
+      <ThemedApp />
     </Provider>
   );
 }

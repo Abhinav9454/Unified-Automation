@@ -1,4 +1,12 @@
-import { ApiOutlined, CheckCircleOutlined, KeyOutlined, PlusOutlined, ThunderboltOutlined } from "@ant-design/icons";
+import {
+  ApiOutlined,
+  CheckCircleOutlined,
+  KeyOutlined,
+  PlusOutlined,
+  ProfileOutlined,
+  ThunderboltOutlined,
+  UnorderedListOutlined,
+} from "@ant-design/icons";
 import { Button, Card, Col, Progress, Row, Space, Statistic, Table, Tag, Typography } from "antd";
 import { useNavigate } from "react-router-dom";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -53,17 +61,45 @@ export default function Dashboard() {
         </div>
       </div>
       <Row gutter={[16, 16]}>
-        <Col xs={24} md={12} xl={6}>
-          <Card className="metric-card"><Statistic title="Total Workflows" value={workflowCount} /></Card>
+        <Col xs={24} sm={12} xl={6}>
+          <Card className="metric-card">
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+              <Statistic title="Total Workflows" value={workflowCount} />
+              <div style={{ width: 44, height: 44, borderRadius: 12, background: "rgba(15, 118, 110, 0.12)", display: "grid", placeItems: "center" }}>
+                <ProfileOutlined style={{ fontSize: 22, color: "var(--color-primary, #0f766e)" }} />
+              </div>
+            </div>
+          </Card>
         </Col>
-        <Col xs={24} md={12} xl={6}>
-          <Card className="metric-card"><Statistic title="Active Workflows" value={activeWorkflows} /></Card>
+        <Col xs={24} sm={12} xl={6}>
+          <Card className="metric-card">
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+              <Statistic title="Active Workflows" value={activeWorkflows} />
+              <div style={{ width: 44, height: 44, borderRadius: 12, background: "rgba(16, 185, 129, 0.12)", display: "grid", placeItems: "center" }}>
+                <ThunderboltOutlined style={{ fontSize: 22, color: "#10b981" }} />
+              </div>
+            </div>
+          </Card>
         </Col>
-        <Col xs={24} md={12} xl={6}>
-          <Card className="metric-card"><Statistic title="Success Rate" value={successRate} suffix="%" /></Card>
+        <Col xs={24} sm={12} xl={6}>
+          <Card className="metric-card">
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+              <Statistic title="Success Rate" value={successRate} suffix="%" />
+              <div style={{ width: 44, height: 44, borderRadius: 12, background: "rgba(6, 182, 212, 0.12)", display: "grid", placeItems: "center" }}>
+                <CheckCircleOutlined style={{ fontSize: 22, color: "#06b6d4" }} />
+              </div>
+            </div>
+          </Card>
         </Col>
-        <Col xs={24} md={12} xl={6}>
-          <Card className="metric-card"><Statistic title="Automation Tasks" value={taskCount} /></Card>
+        <Col xs={24} sm={12} xl={6}>
+          <Card className="metric-card">
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+              <Statistic title="Automation Tasks" value={taskCount} />
+              <div style={{ width: 44, height: 44, borderRadius: 12, background: "rgba(139, 92, 246, 0.12)", display: "grid", placeItems: "center" }}>
+                <UnorderedListOutlined style={{ fontSize: 22, color: "#8b5cf6" }} />
+              </div>
+            </div>
+          </Card>
         </Col>
       </Row>
       <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
@@ -90,12 +126,22 @@ export default function Dashboard() {
           <Card className="ops-card" title="Execution Trends">
             <ResponsiveContainer width="100%" height={280}>
               <AreaChart data={chartData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="name" />
-                <YAxis allowDecimals={false} />
+                <defs>
+                  <linearGradient id="dashSuccessGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.4} />
+                    <stop offset="95%" stopColor="#10b981" stopOpacity={0.0} />
+                  </linearGradient>
+                  <linearGradient id="dashFailedGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#ef4444" stopOpacity={0.4} />
+                    <stop offset="95%" stopColor="#ef4444" stopOpacity={0.0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+                <XAxis dataKey="name" stroke="#94a3b8" />
+                <YAxis allowDecimals={false} stroke="#94a3b8" />
                 <Tooltip />
-                <Area dataKey="success" stroke="#16a34a" fill="#bbf7d0" />
-                <Area dataKey="failed" stroke="#dc2626" fill="#fecaca" />
+                <Area type="monotone" dataKey="success" stroke="#10b981" strokeWidth={2} fill="url(#dashSuccessGrad)" />
+                <Area type="monotone" dataKey="failed" stroke="#ef4444" strokeWidth={2} fill="url(#dashFailedGrad)" />
               </AreaChart>
             </ResponsiveContainer>
           </Card>
