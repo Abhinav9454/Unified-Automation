@@ -2604,6 +2604,72 @@ body[data-theme="dark"] .react-flow__background {
   background-color: #08110f !important;
 }
 
+/* Execution Node Dark Mode */
+body[data-theme="dark"] .execution-node {
+  background: rgba(15, 23, 42, 0.95);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #f1f5f9;
+}
+
+body[data-theme="dark"] .execution-node-name {
+  color: #f8fafc;
+}
+
+body[data-theme="dark"] .execution-node-type-label,
+body[data-theme="dark"] .execution-node-time {
+  color: #94a3b8;
+}
+
+body[data-theme="dark"] .execution-node-success {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.95) 0%, rgba(6, 78, 59, 0.35) 100%);
+  border-color: #10b981;
+}
+body[data-theme="dark"] .execution-node-success .execution-node-icon,
+body[data-theme="dark"] .execution-node-success .execution-node-badge {
+  background: rgba(16, 185, 129, 0.2);
+  color: #34d399;
+}
+
+body[data-theme="dark"] .execution-node-running {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.95) 0%, rgba(12, 74, 110, 0.35) 100%);
+  border-color: #38bdf8;
+}
+body[data-theme="dark"] .execution-node-running .execution-node-icon,
+body[data-theme="dark"] .execution-node-running .execution-node-badge {
+  background: rgba(56, 189, 248, 0.2);
+  color: #38bdf8;
+}
+
+body[data-theme="dark"] .execution-node-failed {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.95) 0%, rgba(127, 29, 29, 0.35) 100%);
+  border-color: #f87171;
+}
+body[data-theme="dark"] .execution-node-failed .execution-node-icon,
+body[data-theme="dark"] .execution-node-failed .execution-node-badge {
+  background: rgba(239, 68, 68, 0.2);
+  color: #f87171;
+}
+
+body[data-theme="dark"] .execution-node-paused {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.95) 0%, rgba(120, 53, 15, 0.35) 100%);
+  border-color: #fbbf24;
+}
+body[data-theme="dark"] .execution-node-paused .execution-node-icon,
+body[data-theme="dark"] .execution-node-paused .execution-node-badge {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fbbf24;
+}
+
+body[data-theme="dark"] .execution-node-pending {
+  background: rgba(15, 23, 42, 0.85);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+body[data-theme="dark"] .execution-node-pending .execution-node-badge {
+  background: rgba(30, 41, 59, 0.8);
+  color: #94a3b8;
+}
+
+
 
 
 
