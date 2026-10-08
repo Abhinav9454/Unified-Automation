@@ -25,9 +25,14 @@ USER appuser
 # Copy executable JAR from build stage
 COPY --from=build /app/target/unified-automation-1.0.0.jar app.jar
 
-# Render dynamic port support ($PORT default 10000 on Render, 8080 locally)
-ENV PORT=8080
-EXPOSE 8080 10000
+# Complete default environment configurations (zero manual setup required on Render)
+ENV SPRING_PROFILES_ACTIVE=mongo \
+    MONGODB_URI="mongodb+srv://abhinavnagvanshi26_db_user:ECZgv2FNXS2V6tmw@automation.bpgkcsy.mongodb.net/unified_automation?retryWrites=true&w=majority&appName=automation" \
+    JWT_SECRET="c2VjdXJlLXVuaWZpZWQtYXV0b21hdGlvbi1zZWNyZXQta2V5LTIwMjYtYXV0b21hdGlvbi1lbnRlcnByaXNlLXNlY3VyZS1hdXRoLWtleQ==" \
+    VAULT_ENCRYPTION_SECRET="bWFzdGVyLXZhdWx0LWVuY3J5cHRpb24tc2VjcmV0LWtleS0yMDI2LWF1dG9tYXRpb24tc2VjdXJlLWFlcy1nY20=" \
+    GEMINI_API_KEY="AQ.Ab8RN6LOz66IhAosfNJ4dprTsPkmRvMs_pDivfS7Dck24m1-Hg" \
+    CORS_ALLOWED_ORIGINS="*" \
+    PORT=10000
 
 # JVM container flags: Auto-adapts to Render RAM limits (prevents Linux OOM kills on 512MB tier)
 ENV JAVA_OPTS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError"
