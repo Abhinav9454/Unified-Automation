@@ -47,18 +47,29 @@ public class DataSeeder implements ApplicationRunner {
         Role adminRole = ensureRole("ROLE_ADMIN");
         Organization platform = ensurePlatformOrganization();
 
-        userRepository.findByUsername(adminUsername).orElseGet(() -> {
-            User admin = new User();
-            admin.setOrganization(platform);
-            admin.setUsername(adminUsername);
-            admin.setEmail(adminEmail);
-            admin.setPassword(passwordEncoder.encode(adminPassword));
-            admin.setFirstName("System");
-            admin.setLastName("Administrator");
-            admin.setEnabled(true);
-            admin.setRoles(new HashSet<>(Set.of(userRole, adminRole)));
-            return userRepository.save(admin);
-        });
+        userRepository.findByUsername(adminUsername).ifPresentOrElse(
+            existing -> {
+                existing.setEnabled(true);
+                existing.setRoles(new HashSet<>(Set.of(userRole, adminRole)));
+                existing.setPassword(passwordEncoder.encode(adminPassword));
+                if (existing.getOrganization() == null) {
+                    existing.setOrganization(platform);
+                }
+                userRepository.save(existing);
+            },
+            () -> {
+                User admin = new User();
+                admin.setOrganization(platform);
+                admin.setUsername(adminUsername);
+                admin.setEmail(adminEmail);
+                admin.setPassword(passwordEncoder.encode(adminPassword));
+                admin.setFirstName("System");
+                admin.setLastName("Administrator");
+                admin.setEnabled(true);
+                admin.setRoles(new HashSet<>(Set.of(userRole, adminRole)));
+                userRepository.save(admin);
+            }
+        );
     }
 
     private Role ensureRole(String name) {

@@ -14,9 +14,9 @@ echo "================================================================"
 mkdir -p /etc/nginx/http.d /run/nginx
 envsubst '${PORT}' < /etc/nginx/templates/default.conf.template > /etc/nginx/http.d/default.conf
 
-# Start Java Spring Boot backend in background
-echo "==> Launching Spring Boot backend..."
-java $JAVA_OPTS -Dserver.port=8080 -jar /app/app.jar &
+# Start Java Spring Boot backend in background on internal port 8080
+echo "==> Launching Spring Boot backend on internal port 8080..."
+SERVER_PORT=8080 PORT=8080 java $JAVA_OPTS -Dserver.port=8080 -jar /app/app.jar &
 BACKEND_PID=$!
 
 # Start Nginx in background
