@@ -57,7 +57,7 @@ export default function ApiKeyManagement() {
         <Typography.Paragraph>
           Send the key in the <Typography.Text code>X-API-Key</Typography.Text> header:
         </Typography.Paragraph>
-        <pre className="code-sample">{`curl -X POST http://localhost:8080/api/public/workflows/{workflowId}/execute \\
+        <pre className="code-sample">{`curl -X POST ${typeof window !== "undefined" ? window.location.origin : "https://unified-automation.onrender.com"}/api/public/workflows/{workflowId}/execute \\
   -H "X-API-Key: ua_live_your_key_here"`}</pre>
       </Card>
 
