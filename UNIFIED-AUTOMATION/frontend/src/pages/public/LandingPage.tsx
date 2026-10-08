@@ -1,6 +1,6 @@
 import { ApiOutlined, ArrowRightOutlined, CheckCircleOutlined, KeyOutlined, LineChartOutlined, PlayCircleOutlined, SafetyCertificateOutlined, ThunderboltOutlined } from "@ant-design/icons";
 import { Button, Col, Layout, Row, Space, Tag, Typography } from "antd";
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import { ROUTES } from "../../utils/constants";
 
@@ -29,6 +29,7 @@ const featureCards = [
 ];
 
 export default function LandingPage() {
+  const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
 
   if (isAuthenticated) {
@@ -46,8 +47,8 @@ export default function LandingPage() {
           </span>
         </Link>
         <Space size={10}>
-          <Button href={ROUTES.login}>Sign In</Button>
-          <Button type="primary" href={ROUTES.register}>Start Workspace</Button>
+          <Button onClick={() => navigate(ROUTES.login)}>Sign In</Button>
+          <Button type="primary" onClick={() => navigate(ROUTES.register)}>Start Workspace</Button>
         </Space>
       </header>
 
@@ -63,10 +64,10 @@ export default function LandingPage() {
               webhook triggers, approvals, credentials, logs, and customer-isolated execution.
             </Typography.Paragraph>
             <Space wrap size={12}>
-              <Button type="primary" size="large" icon={<ArrowRightOutlined />} href={ROUTES.register}>
+              <Button type="primary" size="large" icon={<ArrowRightOutlined />} onClick={() => navigate(ROUTES.register)}>
                 Launch Your Workspace
               </Button>
-              <Button size="large" icon={<PlayCircleOutlined />} href={ROUTES.login}>
+              <Button size="large" icon={<PlayCircleOutlined />} onClick={() => navigate(ROUTES.login)}>
                 Explore the Console
               </Button>
             </Space>
