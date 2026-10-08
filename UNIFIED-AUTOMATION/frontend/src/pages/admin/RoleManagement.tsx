@@ -11,28 +11,10 @@ const roles: Array<{ role: RoleName; label: string; description: string; access:
     access: ["Dashboard", "Workflows", "Tasks", "Reports", "Credentials", "Approvals"],
   },
   {
-    role: "ROLE_EDITOR",
-    label: "Workflow Editor",
-    description: "Can design, configure, test, and execute automations. Cannot modify team billing or members.",
-    access: ["Workflow Designer", "Task Builder", "Execution Replay", "Debugger", "Dry Runs"],
-  },
-  {
-    role: "ROLE_VIEWER",
-    label: "Workflow Viewer",
-    description: "Read-only access to view workflows, executions, logs, and analytics.",
-    access: ["View Workflows", "Execution Logs", "Analytics & Reports (Read-Only)"],
-  },
-  {
     role: "ROLE_ADMIN",
-    label: "Workspace Admin",
-    description: "Can manage users, invites, settings, credentials, and all automations within the tenant.",
-    access: ["All user features", "Invite Teammates", "User Management", "API Keys", "System Settings", "Audit Logs"],
-  },
-  {
-    role: "ROLE_SUPER_ADMIN",
-    label: "Super Admin",
-    description: "Full platform-wide authority across all tenant organizations.",
-    access: ["Platform-wide Management", "Cross-tenant visibility", "All features"],
+    label: "Administrator",
+    description: "Full management authority for users, settings, credentials, organization, and workflows.",
+    access: ["All user features", "User Management", "Organization Settings", "Invite Teammates", "API Keys", "System Settings", "Audit Logs"],
   },
 ];
 
@@ -59,17 +41,17 @@ export default function RoleManagement() {
         <div>
           <Typography.Title level={2}>Roles</Typography.Title>
           <Typography.Text type="secondary">
-            Role coverage and access matrix for the current tenant boundary.
+            Role coverage and access matrix for User and Admin accounts.
           </Typography.Text>
         </div>
       </div>
 
       <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
         {roleRows.map((role) => (
-          <Col xs={24} md={8} key={role.role}>
+          <Col xs={24} md={12} key={role.role}>
             <Card className="metric-card">
               <Statistic title={role.label} value={role.assignedCount} suffix="users" />
-              <Progress percent={role.coverage} showInfo={false} strokeColor={role.role === "ROLE_SUPER_ADMIN" ? "#7c3aed" : "#0f766e"} />
+              <Progress percent={role.coverage} showInfo={false} strokeColor={role.role === "ROLE_ADMIN" ? "#2563eb" : "#0f766e"} />
             </Card>
           </Col>
         ))}
@@ -108,7 +90,7 @@ export default function RoleManagement() {
               dataIndex: "role",
               render: (value: RoleName, record) => (
                 <div>
-                  <Tag color={value === "ROLE_SUPER_ADMIN" ? "purple" : value === "ROLE_ADMIN" ? "blue" : "green"}>{value}</Tag>
+                  <Tag color={value === "ROLE_ADMIN" ? "blue" : "green"}>{value}</Tag>
                   <Typography.Text strong>{record.label}</Typography.Text>
                 </div>
               ),

@@ -31,19 +31,19 @@ public class UserController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<List<UserResponse>>> getAllUsers(Authentication authentication) {
         return ResponseEntity.ok(ApiResponse.success("Users fetched successfully", userService.getAllUsers(authentication.getName())));
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<UserResponse>> getUser(@PathVariable Long id, Authentication authentication) {
         return ResponseEntity.ok(ApiResponse.success("User fetched successfully", userService.getUserById(id, authentication.getName())));
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<UserResponse>> createUser(@Valid @RequestBody UserUpsertRequest request,
                                                                 Authentication authentication) {
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -51,7 +51,7 @@ public class UserController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<UserResponse>> updateUser(@PathVariable Long id,
                                                                 @Valid @RequestBody UserUpsertRequest request,
                                                                 Authentication authentication) {
@@ -59,14 +59,14 @@ public class UserController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<Void>> deleteUser(@PathVariable Long id, Authentication authentication) {
         userService.deleteUser(id, authentication.getName());
         return ResponseEntity.ok(ApiResponse.success("User deleted successfully", null));
     }
 
     @PostMapping("/{id}/roles/{roleName}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<UserResponse>> assignRole(@PathVariable Long id,
                                                                 @PathVariable String roleName,
                                                                 Authentication authentication) {
@@ -74,7 +74,7 @@ public class UserController {
     }
 
     @DeleteMapping("/{id}/roles/{roleName}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<UserResponse>> removeRole(@PathVariable Long id,
                                                                 @PathVariable String roleName,
                                                                 Authentication authentication) {

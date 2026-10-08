@@ -62,7 +62,7 @@ public class WorkflowService {
 
     public List<WorkflowResponse> getAllWorkflows(String username) {
         User user = findUser(username);
-        if (hasRole(user, "ROLE_SUPER_ADMIN")) {
+        if (hasRole(user, "ROLE_ADMIN")) {
             return workflowRepository.findAllByOrderByCreatedAtDesc().stream().map(this::toResponse).toList();
         }
         return workflowRepository.findByOrganizationIdOrderByCreatedAtDesc(user.getOrganization().getId())
@@ -224,7 +224,7 @@ public class WorkflowService {
     }
 
     private Workflow ensureVisible(Workflow workflow, User user) {
-        if (hasRole(user, "ROLE_SUPER_ADMIN")
+        if (hasRole(user, "ROLE_ADMIN")
                 || workflow.getOrganization().getId().equals(user.getOrganization().getId())) {
             return workflow;
         }

@@ -39,10 +39,8 @@ Unified Automation is a modern, enterprise-ready workflow automation platform de
 ### 4. 👥 Multi-Tenant RBAC & Workspace Invitations
 - **Strict Tenant Isolation**: Organization-scoped workflows, credentials, tasks, and audit logs.
 - **Granular Permissions**:
-  - `ROLE_SUPER_ADMIN`: Cross-organization governance and platform administration.
-  - `ROLE_ADMIN`: Workspace management, team invites, and organization settings.
-  - `ROLE_EDITOR`: Workflow creation, node configuration, and execution dispatch.
-  - `ROLE_VIEWER`: Read-only access to workflows, execution history, and reports.
+  - `ROLE_ADMIN`: Full workspace & platform management, team invites, user management, and organization settings.
+  - `ROLE_USER`: Standard user access to create workflows, execute tasks, view logs, and run automations.
 - **Tokenized Invitations**: Invite team members via email links (`/register?invite=token`) with automatic organization binding and assigned role provisioning.
 
 ### 5. 🚀 Production Blueprint Templates Gallery
@@ -112,15 +110,15 @@ docker compose up --build -d
 
 ---
 
-## 🔑 Default Development Credentials
+## 🔑 Initial Administrator Credentials
 
-On initial database boot, a super-admin account is automatically seeded:
+The default administrator credentials are configured securely via environment variables in your `.env` file rather than being stored in public documentation:
 
-| Username | Password | Role |
-| --- | --- | --- |
-| `admin` | `admin123` | `ROLE_SUPER_ADMIN` |
+- `ADMIN_DEFAULT_USERNAME` (Configured in `.env`)
+- `ADMIN_DEFAULT_PASSWORD` (Configured in `.env`)
+- `ADMIN_DEFAULT_EMAIL` (Configured in `.env`)
 
-> *Note: Change the default password upon initial login in production environments.*
+> *Note: Check your local `.env` file to view or change your active admin credentials.*
 
 ---
 

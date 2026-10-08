@@ -32,7 +32,7 @@ public class TaskController {
     }
 
     @GetMapping("/workflow/{workflowId}")
-    @PreAuthorize("hasAnyRole('USER', 'ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public ResponseEntity<ApiResponse<List<TaskResponse>>> getTasksByWorkflow(@PathVariable Long workflowId,
                                                                               Authentication authentication) {
         return ResponseEntity.ok(ApiResponse.success(
@@ -42,13 +42,13 @@ public class TaskController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('USER', 'ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public ResponseEntity<ApiResponse<TaskResponse>> getTask(@PathVariable Long id, Authentication authentication) {
         return ResponseEntity.ok(ApiResponse.success("Task fetched successfully", taskExecutionService.getTaskById(id, authentication.getName())));
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('USER', 'ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public ResponseEntity<ApiResponse<TaskResponse>> createTask(@Valid @RequestBody TaskCreateRequest request,
                                                                 Authentication authentication) {
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -56,7 +56,7 @@ public class TaskController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('USER', 'ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public ResponseEntity<ApiResponse<TaskResponse>> updateTask(@PathVariable Long id,
                                                                 @Valid @RequestBody TaskCreateRequest request,
                                                                 Authentication authentication) {
@@ -64,14 +64,14 @@ public class TaskController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAnyRole('USER', 'ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public ResponseEntity<ApiResponse<Void>> deleteTask(@PathVariable Long id, Authentication authentication) {
         taskExecutionService.deleteTask(id, authentication.getName());
         return ResponseEntity.ok(ApiResponse.success("Task deleted successfully", null));
     }
 
     @GetMapping("/logs/{workflowId}")
-    @PreAuthorize("hasAnyRole('USER', 'ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public ResponseEntity<ApiResponse<List<ExecutionLogResponse>>> getLogs(@PathVariable Long workflowId,
                                                                            Authentication authentication) {
         return ResponseEntity.ok(ApiResponse.success(

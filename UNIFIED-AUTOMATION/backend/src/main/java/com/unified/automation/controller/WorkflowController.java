@@ -41,7 +41,7 @@ public class WorkflowController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('USER', 'ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public ResponseEntity<ApiResponse<List<WorkflowResponse>>> getAllWorkflows(Authentication authentication) {
         return ResponseEntity.ok(ApiResponse.success(
                 "Workflows fetched successfully",
@@ -50,7 +50,7 @@ public class WorkflowController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('USER', 'ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public ResponseEntity<ApiResponse<WorkflowResponse>> getWorkflow(@PathVariable Long id, Authentication authentication) {
         return ResponseEntity.ok(ApiResponse.success(
                 "Workflow fetched successfully",
@@ -59,7 +59,7 @@ public class WorkflowController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('USER', 'ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public ResponseEntity<ApiResponse<WorkflowResponse>> createWorkflow(@Valid @RequestBody WorkflowCreateRequest request,
                                                                         Authentication authentication) {
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -70,7 +70,7 @@ public class WorkflowController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('USER', 'ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public ResponseEntity<ApiResponse<WorkflowResponse>> updateWorkflow(@PathVariable Long id,
                                                                         @Valid @RequestBody WorkflowCreateRequest request,
                                                                         Authentication authentication) {
@@ -81,14 +81,14 @@ public class WorkflowController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAnyRole('USER', 'ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public ResponseEntity<ApiResponse<Void>> deleteWorkflow(@PathVariable Long id, Authentication authentication) {
         workflowService.deleteWorkflow(id, authentication.getName());
         return ResponseEntity.ok(ApiResponse.success("Workflow deleted successfully", null));
     }
 
     @PostMapping("/{id}/duplicate")
-    @PreAuthorize("hasAnyRole('USER', 'ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public ResponseEntity<ApiResponse<WorkflowResponse>> duplicateWorkflow(@PathVariable Long id, Authentication authentication) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success(
@@ -98,7 +98,7 @@ public class WorkflowController {
     }
 
     @PostMapping("/{id}/status/{status}")
-    @PreAuthorize("hasAnyRole('USER', 'ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public ResponseEntity<ApiResponse<WorkflowResponse>> updateWorkflowStatus(@PathVariable Long id,
                                                                               @PathVariable WorkflowStatus status,
                                                                               Authentication authentication) {
@@ -109,7 +109,7 @@ public class WorkflowController {
     }
 
     @PostMapping("/{id}/execute")
-    @PreAuthorize("hasAnyRole('USER', 'ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public ResponseEntity<ApiResponse<ExecutionResult>> executeWorkflow(
             @PathVariable Long id,
             @RequestBody(required = false) Map<String, Object> body,
@@ -132,7 +132,7 @@ public class WorkflowController {
     }
 
     @GetMapping("/{id}/versions")
-    @PreAuthorize("hasAnyRole('USER', 'ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public ResponseEntity<ApiResponse<List<WorkflowVersionResponse>>> getWorkflowVersions(@PathVariable Long id,
                                                                                           Authentication authentication) {
         return ResponseEntity.ok(ApiResponse.success(
@@ -142,7 +142,7 @@ public class WorkflowController {
     }
 
     @PostMapping("/{id}/versions/{versionNumber}/restore")
-    @PreAuthorize("hasAnyRole('USER', 'ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public ResponseEntity<ApiResponse<WorkflowResponse>> restoreWorkflowVersion(@PathVariable Long id,
                                                                                 @PathVariable Integer versionNumber,
                                                                                 Authentication authentication) {
@@ -153,7 +153,7 @@ public class WorkflowController {
     }
 
     @GetMapping("/{id}/webhook")
-    @PreAuthorize("hasAnyRole('USER', 'VIEWER', 'EDITOR', 'ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public ResponseEntity<ApiResponse<WorkflowWebhookResponse>> getWorkflowWebhook(@PathVariable Long id,
                                                                                    Authentication authentication) {
         return ResponseEntity.ok(ApiResponse.success(
@@ -163,7 +163,7 @@ public class WorkflowController {
     }
 
     @PostMapping("/{id}/simulate-webhook")
-    @PreAuthorize("hasAnyRole('USER', 'EDITOR', 'ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public ResponseEntity<ApiResponse<Map<String, Object>>> simulateWebhook(
             @PathVariable Long id,
             @RequestBody(required = false) Map<String, Object> body,

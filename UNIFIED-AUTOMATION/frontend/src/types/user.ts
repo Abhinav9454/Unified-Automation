@@ -1,4 +1,4 @@
-export type RoleName = "ROLE_USER" | "ROLE_ADMIN" | "ROLE_SUPER_ADMIN" | "ROLE_EDITOR" | "ROLE_VIEWER";
+export type RoleName = "ROLE_USER" | "ROLE_ADMIN";
 
 export type User = {
   id: number;

@@ -11,7 +11,7 @@ export function useAuth() {
       user: auth.user,
       isAuthenticated: Boolean(auth.accessToken),
       isAdmin: Boolean(auth.user?.roles.includes("ROLE_ADMIN")),
-      isSuperAdmin: Boolean(auth.user?.roles.includes("ROLE_SUPER_ADMIN")),
+      isSuperAdmin: Boolean(auth.user?.roles.includes("ROLE_ADMIN")),
     }),
     [auth],
   );

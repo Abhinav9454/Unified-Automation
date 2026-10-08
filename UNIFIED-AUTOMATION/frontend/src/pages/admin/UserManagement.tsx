@@ -13,10 +13,7 @@ import type { RoleName, User, UserFormValues } from "../../types/user";
 
 const roleOptions: { label: string; value: RoleName }[] = [
   { label: "User", value: "ROLE_USER" },
-  { label: "Workflow Editor", value: "ROLE_EDITOR" },
-  { label: "Workflow Viewer", value: "ROLE_VIEWER" },
   { label: "Admin", value: "ROLE_ADMIN" },
-  { label: "Super Admin", value: "ROLE_SUPER_ADMIN" },
 ];
 
 export default function UserManagement() {
@@ -84,16 +81,7 @@ export default function UserManagement() {
               title: "Roles",
               render: (_, record) =>
                 record.roles.map((role) => {
-                  const color =
-                    role === "ROLE_SUPER_ADMIN"
-                      ? "purple"
-                      : role === "ROLE_ADMIN"
-                      ? "blue"
-                      : role === "ROLE_EDITOR"
-                      ? "cyan"
-                      : role === "ROLE_VIEWER"
-                      ? "orange"
-                      : "green";
+                  const color = role === "ROLE_ADMIN" ? "blue" : "green";
                   return <Tag key={role} color={color}>{role.replace("ROLE_", "")}</Tag>;
                 }),
             },
@@ -155,7 +143,7 @@ export default function UserManagement() {
           <Form.Item name="roleNames" label="Roles" rules={[{ required: true }]}>
             <Select
               mode="multiple"
-              options={roleOptions.filter((role) => isSuperAdmin || role.value !== "ROLE_SUPER_ADMIN")}
+              options={roleOptions}
             />
           </Form.Item>
           <Button type="primary" htmlType="submit" block>

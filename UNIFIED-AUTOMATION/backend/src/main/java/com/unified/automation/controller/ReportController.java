@@ -24,7 +24,7 @@ public class ReportController {
     }
 
     @GetMapping("/summary")
-    @PreAuthorize("hasAnyRole('USER', 'ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getSummary(Authentication authentication) {
         return ResponseEntity.ok(ApiResponse.success(
                 "Report summary fetched successfully",
@@ -33,7 +33,7 @@ public class ReportController {
     }
 
     @GetMapping("/workflows/{workflowId}/executions")
-    @PreAuthorize("hasAnyRole('USER', 'ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public ResponseEntity<ApiResponse<List<Map<String, Object>>>> getWorkflowExecutionHistory(@PathVariable Long workflowId,
                                                                                               Authentication authentication) {
         return ResponseEntity.ok(ApiResponse.success(

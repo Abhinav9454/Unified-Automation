@@ -104,7 +104,7 @@ public class WorkflowWebhookService {
     private Workflow ensureVisible(Long workflowId, User user) {
         Workflow workflow = workflowRepository.findById(workflowId)
                 .orElseThrow(() -> new ResourceNotFoundException("Workflow not found: " + workflowId));
-        if (hasRole(user, "ROLE_SUPER_ADMIN") || workflow.getOrganization().getId().equals(user.getOrganization().getId())) {
+        if (hasRole(user, "ROLE_ADMIN") || workflow.getOrganization().getId().equals(user.getOrganization().getId())) {
             return workflow;
         }
         throw new ResourceNotFoundException("Workflow not found: " + workflowId);

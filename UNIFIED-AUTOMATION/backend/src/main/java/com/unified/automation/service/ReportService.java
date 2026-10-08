@@ -38,7 +38,7 @@ public class ReportService {
     public Map<String, Object> getSummary(String username) {
         User user = findUser(username);
         Map<String, Object> summary = new LinkedHashMap<>();
-        if (hasRole(user, "ROLE_SUPER_ADMIN")) {
+        if (hasRole(user, "ROLE_ADMIN")) {
             summary.put("workflowCount", workflowRepository.count());
             summary.put("activeWorkflowCount", workflowRepository.countByStatus(WorkflowStatus.ACTIVE));
             summary.put("taskCount", taskRepository.count());
@@ -62,7 +62,7 @@ public class ReportService {
 
     public List<Map<String, Object>> getWorkflowExecutionHistory(Long workflowId, String username) {
         User user = findUser(username);
-        if (!hasRole(user, "ROLE_SUPER_ADMIN")) {
+        if (!hasRole(user, "ROLE_ADMIN")) {
             return toExecutionItems(executionLogRepository.findByWorkflowIdAndWorkflowOrganizationIdOrderByStartedAtDesc(
                     workflowId,
                     user.getOrganization().getId()

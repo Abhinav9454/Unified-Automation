@@ -68,14 +68,14 @@ export function Sidebar() {
           { key: ROUTES.adminUsers, label: "Users" },
           { key: ROUTES.adminApiKeys, icon: <KeyOutlined />, label: "API Keys" },
           { key: ROUTES.adminRoles, label: "Roles" },
-          ...(isSuperAdmin ? [{ key: ROUTES.adminOrganizations, icon: <BankOutlined />, label: "Companies" }] : []),
+          { key: ROUTES.adminOrganizations, icon: <BankOutlined />, label: "Companies" },
           { key: ROUTES.adminSettings, icon: <SettingOutlined />, label: "Settings" },
         ],
       });
     }
 
     return base;
-  }, [isAdmin, isSuperAdmin]);
+  }, [isAdmin]);
 
   return (
     <Layout.Sider

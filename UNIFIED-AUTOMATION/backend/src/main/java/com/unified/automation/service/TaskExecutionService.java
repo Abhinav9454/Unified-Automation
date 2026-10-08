@@ -103,7 +103,7 @@ public class TaskExecutionService {
     public List<ExecutionLogResponse> getExecutionLogs(Long workflowId, String username) {
         User user = findUser(username);
         ensureWorkflowVisible(workflowId, username);
-        if (hasRole(user, "ROLE_SUPER_ADMIN")) {
+        if (hasRole(user, "ROLE_ADMIN")) {
             return executionLogRepository.findByWorkflowIdOrderByStartedAtDesc(workflowId).stream()
                     .map(this::toExecutionLogResponse)
                     .toList();
@@ -911,7 +911,7 @@ public class TaskExecutionService {
     private Workflow ensureWorkflowVisible(Long workflowId, String username) {
         Workflow workflow = ensureWorkflowExists(workflowId);
         User user = findUser(username);
-        if (hasRole(user, "ROLE_SUPER_ADMIN")
+        if (hasRole(user, "ROLE_ADMIN")
                 || workflow.getOrganization().getId().equals(user.getOrganization().getId())) {
             return workflow;
         }
@@ -920,7 +920,7 @@ public class TaskExecutionService {
 
     private Task ensureTaskVisible(Task task, String username) {
         User user = findUser(username);
-        if (hasRole(user, "ROLE_SUPER_ADMIN")
+        if (hasRole(user, "ROLE_ADMIN")
                 || task.getWorkflow().getOrganization().getId().equals(user.getOrganization().getId())) {
             return task;
         }

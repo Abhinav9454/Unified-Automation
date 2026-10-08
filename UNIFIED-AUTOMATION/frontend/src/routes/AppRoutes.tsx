@@ -71,17 +71,12 @@ export function AppRoutes() {
           </Route>
         </Route>
 
-        <Route element={<PrivateRoute roles={["ROLE_ADMIN", "ROLE_SUPER_ADMIN"]} />}>
+        <Route element={<PrivateRoute roles={["ROLE_ADMIN"]} />}>
           <Route element={<MainLayout />}>
             <Route path={ROUTES.adminUsers} element={<UserManagement />} />
             <Route path={ROUTES.adminApiKeys} element={<ApiKeyManagement />} />
             <Route path={ROUTES.adminRoles} element={<RoleManagement />} />
             <Route path={ROUTES.adminSettings} element={<SystemSettings />} />
-          </Route>
-        </Route>
-
-        <Route element={<PrivateRoute roles={["ROLE_SUPER_ADMIN"]} />}>
-          <Route element={<MainLayout />}>
             <Route path={ROUTES.adminOrganizations} element={<OrganizationManagement />} />
           </Route>
         </Route>

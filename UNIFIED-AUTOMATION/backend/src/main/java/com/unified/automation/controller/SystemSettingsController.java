@@ -21,7 +21,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/settings")
-@PreAuthorize("hasRole('ADMIN') or hasRole('SUPER_ADMIN')")
+@PreAuthorize("hasRole('ADMIN')")
 public class SystemSettingsController {
 
     private final SystemSettingsService systemSettingsService;

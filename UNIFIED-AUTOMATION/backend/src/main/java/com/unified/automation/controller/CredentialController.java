@@ -21,7 +21,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/credentials")
-@PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+@PreAuthorize("hasRole('ADMIN')")
 public class CredentialController {
 
     private final CredentialService credentialService;

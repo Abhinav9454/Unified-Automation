@@ -21,7 +21,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/organizations")
-@PreAuthorize("hasRole('SUPER_ADMIN')")
+@PreAuthorize("hasRole('ADMIN')")
 public class OrganizationController {
 
     private final OrganizationService organizationService;

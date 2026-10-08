@@ -118,7 +118,7 @@ public class WorkspaceInviteService {
     private WorkspaceInvite ensureVisible(Long id, User actor) {
         WorkspaceInvite invite = workspaceInviteRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Invite not found: " + id));
-        if (hasRole(actor, "ROLE_SUPER_ADMIN") || invite.getOrganization().getId().equals(actor.getOrganization().getId())) {
+        if (hasRole(actor, "ROLE_ADMIN") || invite.getOrganization().getId().equals(actor.getOrganization().getId())) {
             return invite;
         }
         throw new ResourceNotFoundException("Invite not found: " + id);
@@ -142,8 +142,8 @@ public class WorkspaceInviteService {
         String normalized = roleName == null ? "" : roleName.trim().toUpperCase(Locale.ROOT);
         Role role = roleRepository.findByName(normalized)
                 .orElseThrow(() -> new ResourceNotFoundException("Role not found: " + roleName));
-        if ("ROLE_SUPER_ADMIN".equals(role.getName()) && !hasRole(actor, "ROLE_SUPER_ADMIN")) {
-            throw new IllegalArgumentException("Only super admins can invite another super admin");
+        if ("ROLE_ADMIN".equals(role.getName()) && !hasRole(actor, "ROLE_ADMIN")) {
+            throw new IllegalArgumentException("Only admins can invite another admin");
         }
         return role.getName();
     }

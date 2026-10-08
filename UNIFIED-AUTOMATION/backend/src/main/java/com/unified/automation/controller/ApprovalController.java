@@ -17,7 +17,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/approvals")
-@PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+@PreAuthorize("hasRole('ADMIN')")
 public class ApprovalController {
 
     private final ApprovalService approvalService;

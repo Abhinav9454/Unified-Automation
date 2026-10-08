@@ -22,6 +22,15 @@ public class DataSeeder implements ApplicationRunner {
     private final OrganizationRepository organizationRepository;
     private final PasswordEncoder passwordEncoder;
 
+    @org.springframework.beans.factory.annotation.Value("${app.admin.default-username:admin}")
+    private String adminUsername;
+
+    @org.springframework.beans.factory.annotation.Value("${app.admin.default-password:admin123}")
+    private String adminPassword;
+
+    @org.springframework.beans.factory.annotation.Value("${app.admin.default-email:admin@unified-automation.local}")
+    private String adminEmail;
+
     public DataSeeder(RoleRepository roleRepository,
                       UserRepository userRepository,
                       OrganizationRepository organizationRepository,
@@ -36,21 +45,18 @@ public class DataSeeder implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         Role userRole = ensureRole("ROLE_USER");
         Role adminRole = ensureRole("ROLE_ADMIN");
-        Role superAdminRole = ensureRole("ROLE_SUPER_ADMIN");
-        Role editorRole = ensureRole("ROLE_EDITOR");
-        Role viewerRole = ensureRole("ROLE_VIEWER");
         Organization platform = ensurePlatformOrganization();
 
-        userRepository.findByUsername("admin").orElseGet(() -> {
+        userRepository.findByUsername(adminUsername).orElseGet(() -> {
             User admin = new User();
             admin.setOrganization(platform);
-            admin.setUsername("admin");
-            admin.setEmail("admin@unified-automation.local");
-            admin.setPassword(passwordEncoder.encode("admin123"));
+            admin.setUsername(adminUsername);
+            admin.setEmail(adminEmail);
+            admin.setPassword(passwordEncoder.encode(adminPassword));
             admin.setFirstName("System");
             admin.setLastName("Administrator");
             admin.setEnabled(true);
-            admin.setRoles(new HashSet<>(Set.of(userRole, adminRole, superAdminRole)));
+            admin.setRoles(new HashSet<>(Set.of(userRole, adminRole)));
             return userRepository.save(admin);
         });
     }

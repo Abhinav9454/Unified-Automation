@@ -39,7 +39,7 @@ public class UserService {
 
     public List<UserResponse> getAllUsers(String currentUsername) {
         User currentUser = findUserByUsername(currentUsername);
-        if (hasRole(currentUser, "ROLE_SUPER_ADMIN")) {
+        if (hasRole(currentUser, "ROLE_ADMIN")) {
             return userRepository.findAll().stream().map(this::toResponse).toList();
         }
         return userRepository.findByOrganizationIdOrderByCreatedAtDesc(currentUser.getOrganization().getId())
@@ -83,8 +83,8 @@ public class UserService {
 
     public UserResponse assignRole(Long id, String roleName, String currentUsername) {
         User currentUser = findUserByUsername(currentUsername);
-        if ("ROLE_SUPER_ADMIN".equals(roleName) && !hasRole(currentUser, "ROLE_SUPER_ADMIN")) {
-            throw new IllegalArgumentException("Only super admins can assign ROLE_SUPER_ADMIN");
+        if ("ROLE_ADMIN".equals(roleName) && !hasRole(currentUser, "ROLE_ADMIN")) {
+            throw new IllegalArgumentException("Only admins can assign ROLE_ADMIN");
         }
         User user = ensureVisible(findUser(id), currentUser);
         user.getRoles().add(findRole(roleName));
@@ -155,8 +155,8 @@ public class UserService {
         if (roleNames == null || roleNames.isEmpty()) {
             user.setRoles(new HashSet<>(Set.of(findRole("ROLE_USER"))));
         } else {
-            if (roleNames.contains("ROLE_SUPER_ADMIN") && !hasRole(currentUser, "ROLE_SUPER_ADMIN")) {
-                throw new IllegalArgumentException("Only super admins can assign ROLE_SUPER_ADMIN");
+            if (roleNames.contains("ROLE_ADMIN") && !hasRole(currentUser, "ROLE_ADMIN")) {
+                throw new IllegalArgumentException("Only admins can assign ROLE_ADMIN");
             }
             user.setRoles(roleNames.stream().map(this::findRole).collect(Collectors.toSet()));
         }
@@ -178,7 +178,7 @@ public class UserService {
     }
 
     private Organization resolveOrganization(UserUpsertRequest request, User currentUser) {
-        if (hasRole(currentUser, "ROLE_SUPER_ADMIN") && request.getOrganizationId() != null) {
+        if (hasRole(currentUser, "ROLE_ADMIN") && request.getOrganizationId() != null) {
             return organizationRepository.findById(request.getOrganizationId())
                     .orElseThrow(() -> new ResourceNotFoundException("Organization not found: " + request.getOrganizationId()));
         }
@@ -186,7 +186,7 @@ public class UserService {
     }
 
     private User ensureVisible(User target, User currentUser) {
-        if (hasRole(currentUser, "ROLE_SUPER_ADMIN")
+        if (hasRole(currentUser, "ROLE_ADMIN")
                 || target.getOrganization().getId().equals(currentUser.getOrganization().getId())) {
             return target;
         }

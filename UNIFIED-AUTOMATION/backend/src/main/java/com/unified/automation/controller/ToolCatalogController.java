@@ -28,13 +28,13 @@ public class ToolCatalogController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('USER', 'ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public ResponseEntity<ApiResponse<List<CustomToolResponse>>> getTools(Authentication authentication) {
         return ResponseEntity.ok(ApiResponse.success("Tool catalog fetched successfully", customToolService.getActiveTools(authentication.getName())));
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<CustomToolResponse>> createTool(@Valid @RequestBody CustomToolRequest request,
                                                                       Authentication authentication) {
         return ResponseEntity.status(HttpStatus.CREATED)

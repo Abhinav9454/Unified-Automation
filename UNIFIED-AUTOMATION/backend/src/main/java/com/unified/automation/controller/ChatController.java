@@ -26,7 +26,7 @@ public class ChatController {
     }
 
     @PostMapping("/assistant")
-    @PreAuthorize("hasAnyRole('USER', 'ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public CompletableFuture<ResponseEntity<ApiResponse<ChatResponse>>> askAssistant(@Valid @RequestBody ChatRequest request,
                                                                                      Authentication authentication) {
         return chatAssistantService.reply(authentication.getName(), request.message(), request.history())
