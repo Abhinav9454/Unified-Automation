@@ -2568,5 +2568,42 @@ body[data-theme="dark"] .metric-card:hover {
   box-shadow: 0 10px 24px -4px rgba(45, 212, 191, 0.16);
 }
 
+/* Automation DAG Canvas Dark Mode */
+body[data-theme="dark"] .automation-node {
+  background: rgba(15, 23, 42, 0.95);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.45);
+}
+
+body[data-theme="dark"] .automation-node-copy strong {
+  color: #f1f5f9;
+}
+
+body[data-theme="dark"] .automation-node-copy span {
+  color: #94a3b8;
+}
+
+body[data-theme="dark"] .automation-node-pill {
+  background: rgba(30, 41, 59, 0.8);
+  color: #cbd5e1;
+}
+
+body[data-theme="dark"] .automation-node-handle {
+  border-color: #0f172a !important;
+}
+
+body[data-theme="dark"] .designer-shell {
+  background: #091210;
+}
+
+body[data-theme="dark"] .react-flow__pane {
+  background-color: #08110f !important;
+}
+
+body[data-theme="dark"] .react-flow__background {
+  background-color: #08110f !important;
+}
+
+
 
 

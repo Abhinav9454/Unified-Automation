@@ -21,6 +21,8 @@ import {
   SafetyCertificateOutlined,
   ThunderboltOutlined,
   UploadOutlined,
+  SearchOutlined,
+  AlignCenterOutlined,
 } from "@ant-design/icons";
 import { Formik } from "formik";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -414,6 +416,35 @@ export default function WorkflowDesigner() {
       ...Object.entries(dynamicGroups).map(([category, tools]) => ({ category, tools })),
     ];
   }, [customTools]);
+
+  const [toolSearch, setToolSearch] = useState("");
+  const filteredCatalogGroups = useMemo(() => {
+    if (!toolSearch.trim()) {
+      return catalogGroups;
+    }
+    const q = toolSearch.toLowerCase();
+    return catalogGroups
+      .map((group) => ({
+        ...group,
+        tools: group.tools.filter(
+          (t) => t.title.toLowerCase().includes(q) || t.type.toLowerCase().includes(q)
+        ),
+      }))
+      .filter((group) => group.tools.length > 0);
+  }, [catalogGroups, toolSearch]);
+
+  const autoLayoutDAG = () => {
+    setNodes((currentNodes) =>
+      currentNodes.map((node, index) => ({
+        ...node,
+        position: {
+          x: 100 + (index % 3) * 270,
+          y: 120 + Math.floor(index / 3) * 160,
+        },
+      }))
+    );
+    message.success("DAG aligned automatically into clean grid");
+  };
 
   const initialValues: WorkflowFormValues = useMemo(() => ({
     name: data?.data.name ?? "",
@@ -996,19 +1027,46 @@ export default function WorkflowDesigner() {
                 </Card>
               </Col>
               <Col xs={24} lg={16}>
-                <Card title="Visual DAG Designer">
+                <Card
+                  title={
+                    <Space>
+                      <span>Visual DAG Designer</span>
+                      <Tag color="cyan">{nodes.length} nodes</Tag>
+                    </Space>
+                  }
+                  extra={
+                    <Space>
+                      <Input
+                        allowClear
+                        placeholder="Filter tools..."
+                        prefix={<SearchOutlined />}
+                        value={toolSearch}
+                        onChange={(e) => setToolSearch(e.target.value)}
+                        style={{ width: 170 }}
+                        size="small"
+                      />
+                      <Button
+                        size="small"
+                        icon={<AlignCenterOutlined />}
+                        onClick={autoLayoutDAG}
+                      >
+                        Auto-Align
+                      </Button>
+                    </Space>
+                  }
+                >
                   <Collapse
                     ghost
                     className="tool-palette"
                     defaultActiveKey={["Triggers", "Logic", "Actions"]}
-                    items={catalogGroups.map((group) => ({
+                    items={filteredCatalogGroups.map((group) => ({
                       key: group.category,
-                      label: group.category,
+                      label: `${group.category} (${group.tools.length})`,
                       children: (
                         <div className="designer-toolbar">
                           {group.tools.map((tool) => (
-                            <Button key={tool.type} onClick={() => addTaskNode(tool.type as WorkflowNodeData["type"])}>
-                              Add {tool.title}
+                            <Button key={tool.type} size="small" onClick={() => addTaskNode(tool.type as WorkflowNodeData["type"])}>
+                              + {tool.title}
                             </Button>
                           ))}
                         </div>
