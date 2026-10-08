@@ -22,7 +22,7 @@ const iconByType: Record<string, JSX.Element> = {
 
 export default function ToolsLibrary() {
   const navigate = useNavigate();
-  const { isSuperAdmin } = useAuth();
+  const { isAdmin } = useAuth();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [form] = Form.useForm();
   const { data: customTools } = useGetToolCatalogQuery();
@@ -63,7 +63,7 @@ export default function ToolsLibrary() {
         <div className="saas-hero-actions">
           <Button type="primary" size="large" onClick={() => navigate("/workflows/new")}>Open Workflow Designer</Button>
           <Button size="large" onClick={() => navigate("/templates")}>Browse Templates</Button>
-          {isSuperAdmin && (
+          {isAdmin && (
             <Button type="default" size="large" onClick={() => setIsModalOpen(true)}>
               Add SaaS Tool
             </Button>

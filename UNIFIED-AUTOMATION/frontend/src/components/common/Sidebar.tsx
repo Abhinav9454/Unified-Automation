@@ -31,7 +31,7 @@ export function Sidebar() {
   const location = useLocation();
   const dispatch = useAppDispatch();
   const collapsed = useAppSelector((state) => state.ui.sidebarCollapsed);
-  const { isAdmin, isSuperAdmin, user } = useAuth();
+  const { isAdmin, user } = useAuth();
   const screens = Grid.useBreakpoint();
   const isMobile = !screens.md;
   const [hoverExpanded, setHoverExpanded] = useState(false);
