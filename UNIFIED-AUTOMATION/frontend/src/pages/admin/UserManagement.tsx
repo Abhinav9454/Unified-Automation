@@ -18,9 +18,9 @@ const roleOptions: { label: string; value: RoleName }[] = [
 
 export default function UserManagement() {
   const { message, modal } = App.useApp();
-  const { isSuperAdmin } = useAuth();
+  const { isAdmin } = useAuth();
   const { data, isFetching } = useGetUsersQuery();
-  const { data: organizations } = useGetOrganizationsQuery(undefined, { skip: !isSuperAdmin });
+  const { data: organizations } = useGetOrganizationsQuery(undefined, { skip: !isAdmin });
   const [createUser] = useCreateUserMutation();
   const [updateUser] = useUpdateUserMutation();
   const [deleteUser] = useDeleteUserMutation();
@@ -127,7 +127,7 @@ export default function UserManagement() {
           <Form.Item name="lastName" label="Last Name">
             <Input />
           </Form.Item>
-          {isSuperAdmin && (
+          {isAdmin && (
             <Form.Item name="organizationId" label="Company" rules={[{ required: true }]}>
               <Select
                 options={(organizations?.data ?? []).map((organization) => ({

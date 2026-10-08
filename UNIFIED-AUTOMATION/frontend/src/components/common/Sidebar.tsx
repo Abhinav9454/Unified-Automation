@@ -16,6 +16,7 @@ import {
   UnorderedListOutlined,
   UserOutlined,
   ThunderboltOutlined,
+  CreditCardOutlined,
 } from "@ant-design/icons";
 import { Grid, Layout, Menu, Space, Typography, type MenuProps } from "antd";
 import { useMemo, useState } from "react";
@@ -55,6 +56,7 @@ export function Sidebar() {
       { key: ROUTES.auditLogs, icon: <AuditOutlined />, label: "Audit Logs" },
       { key: ROUTES.invites, icon: <TeamOutlined />, label: "Invites" },
       { key: ROUTES.approvals, icon: <CheckCircleOutlined />, label: "Approvals" },
+      { key: ROUTES.billing, icon: <CreditCardOutlined />, label: "Billing & Plans" },
       { key: ROUTES.profile, icon: <UserOutlined />, label: "Profile" },
       ] },
     ];

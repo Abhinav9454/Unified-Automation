@@ -2528,4 +2528,45 @@ body[data-theme="dark"] .search-kbd-chip {
   flex-shrink: 0;
 }
 
+/* Glassmorphism & Enterprise Surface Elements */
+.glass-card {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
+  transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+}
+
+.glass-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px -4px rgba(15, 23, 42, 0.08);
+}
+
+body[data-theme="dark"] .glass-card {
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.35);
+}
+
+body[data-theme="dark"] .glass-card:hover {
+  box-shadow: 0 12px 28px -4px rgba(0, 0, 0, 0.5);
+  border-color: rgba(45, 212, 191, 0.3);
+}
+
+/* Metric card subtle hover effect */
+.metric-card {
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.metric-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px -4px rgba(15, 118, 110, 0.12);
+}
+
+body[data-theme="dark"] .metric-card:hover {
+  box-shadow: 0 10px 24px -4px rgba(45, 212, 191, 0.16);
+}
+
+
 

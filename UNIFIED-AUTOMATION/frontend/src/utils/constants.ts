@@ -28,6 +28,7 @@ export const ROUTES = {
   invites: "/invites",
   approvals: "/approvals",
   profile: "/profile",
+  billing: "/billing",
 } as const;
 
 export const TASK_NODE_TYPES: { label: string; value: TaskType }[] = [

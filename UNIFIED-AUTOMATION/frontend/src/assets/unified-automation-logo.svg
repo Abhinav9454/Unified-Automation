@@ -1,22 +1,28 @@
-<svg width="180" height="48" viewBox="0 0 180 48" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc">
-  <title id="title">Unified Automation Logo</title>
-  <desc id="desc">A connected workflow mark with Unified Automation wordmark.</desc>
-  <rect width="48" height="48" rx="14" fill="url(#paint0_linear)"/>
-  <circle cx="16" cy="17" r="4" fill="white"/>
-  <circle cx="32" cy="17" r="4" fill="#DFFCF8"/>
-  <circle cx="24" cy="31" r="4" fill="#BFDBFE"/>
-  <path d="M19.5 18.5L28.5 18.5M18.5 20.5L22 28M29.5 20.5L26 28" stroke="white" stroke-width="2.4" stroke-linecap="round"/>
-  <path d="M62 16.5V27.3C62 31.7 64.9 34.4 69.3 34.4C73.7 34.4 76.7 31.7 76.7 27.3V16.5H72.9V27.2C72.9 29.6 71.6 31 69.4 31C67.2 31 65.9 29.6 65.9 27.2V16.5H62Z" fill="#0F172A"/>
-  <path d="M81 34H84.6V25.7C84.6 23.8 85.8 22.6 87.6 22.6C89.3 22.6 90.3 23.7 90.3 25.5V34H93.9V24.8C93.9 21.6 92 19.4 88.9 19.4C86.9 19.4 85.5 20.3 84.6 21.7V19.8H81V34Z" fill="#0F172A"/>
-  <path d="M98 34H101.6V19.8H98V34ZM97.7 17.7H101.9V14.4H97.7V17.7Z" fill="#0F172A"/>
-  <path d="M106 34H109.6V22.8H112.5V19.8H109.6V18.8C109.6 17.6 110.2 17.1 111.4 17.1H112.6V14.1H110.8C107.7 14.1 106 15.6 106 18.5V19.8H103.8V22.8H106V34Z" fill="#0F172A"/>
-  <path d="M120.9 34.4C124.6 34.4 127.2 32.4 128 29.5H124.5C123.9 30.7 122.8 31.5 121 31.5C118.9 31.5 117.5 30.2 117.2 28H128.2C128.3 27.5 128.3 27 128.3 26.5C128.3 22.4 125.4 19.4 120.9 19.4C116.6 19.4 113.5 22.5 113.5 26.9C113.5 31.3 116.5 34.4 120.9 34.4ZM117.3 25.5C117.7 23.5 119 22.3 120.9 22.3C122.9 22.3 124.2 23.5 124.5 25.5H117.3Z" fill="#0F172A"/>
-  <path d="M137 34.4C139.2 34.4 140.8 33.4 141.8 31.9V34H145.4V14.4H141.8V21.7C140.8 20.3 139.2 19.4 137.1 19.4C133.2 19.4 130.4 22.5 130.4 26.9C130.4 31.3 133.2 34.4 137 34.4ZM137.9 31.2C135.7 31.2 134.1 29.5 134.1 26.9C134.1 24.3 135.7 22.6 137.9 22.6C140.1 22.6 141.8 24.3 141.8 26.9C141.8 29.5 140.1 31.2 137.9 31.2Z" fill="#0F172A"/>
-  <path d="M62 41H65.8L66.8 38.6H70.5L71.5 41H75.4L70.6 30.5H66.8L62 41ZM67.8 36L68.7 33.6L69.6 36H67.8ZM77.1 41H80.5V36.3C80.5 35.3 81.1 34.7 82 34.7C82.9 34.7 83.4 35.3 83.4 36.2V41H86.8V35.5C86.8 33.2 85.5 31.8 83.5 31.8C82.2 31.8 81.2 32.4 80.5 33.3V32H77.1V41ZM92.9 41.2C95.9 41.2 98.1 39.2 98.1 36.5C98.1 33.8 95.9 31.8 92.9 31.8C89.9 31.8 87.7 33.8 87.7 36.5C87.7 39.2 89.9 41.2 92.9 41.2ZM92.9 38.5C91.9 38.5 91.2 37.7 91.2 36.5C91.2 35.3 91.9 34.5 92.9 34.5C93.9 34.5 94.6 35.3 94.6 36.5C94.6 37.7 93.9 38.5 92.9 38.5Z" fill="#2563EB"/>
+<svg width="220" height="48" viewBox="0 0 220 48" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Unified Automation">
   <defs>
-    <linearGradient id="paint0_linear" x1="6" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#2563EB"/>
-      <stop offset="1" stop-color="#14B8A6"/>
+    <linearGradient id="logo_grad" x1="2" y1="2" x2="42" y2="42" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0f766e"/>
+      <stop offset="1" stop-color="#14b8a6"/>
     </linearGradient>
+    <linearGradient id="node_glow" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#ccfbf1"/>
+    </linearGradient>
+    <filter id="shadow" x="0" y="2" width="48" height="48" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f766e" flood-opacity="0.25"/>
+    </filter>
   </defs>
+  <!-- Icon Mark -->
+  <g filter="url(#shadow)">
+    <rect x="2" y="2" width="40" height="40" rx="12" fill="url(#logo_grad)"/>
+    <circle cx="15" cy="15" r="3.5" fill="url(#node_glow)"/>
+    <circle cx="29" cy="15" r="3.5" fill="url(#node_glow)"/>
+    <circle cx="22" cy="28" r="3.5" fill="url(#node_glow)"/>
+    <path d="M18.5 15H25.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+    <path d="M16.5 18L20.5 25" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+    <path d="M27.5 18L23.5 25" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <!-- Wordmark -->
+  <text x="54" y="24" font-family="'Plus Jakarta Sans', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="19" font-weight="800" fill="#0f172a" letter-spacing="-0.3">Unified</text>
+  <text x="54" y="38" font-family="'Plus Jakarta Sans', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="10.5" font-weight="700" fill="#0d9488" letter-spacing="2">AUTOMATION</text>
 </svg>

@@ -19,6 +19,7 @@ const SystemSettings = lazy(() => import("../pages/admin/SystemSettings"));
 const Analytics = lazy(() => import("../pages/dashboard/Analytics"));
 const Dashboard = lazy(() => import("../pages/dashboard/Dashboard"));
 const DeveloperConsole = lazy(() => import("../pages/developer/DeveloperConsole"));
+const Billing = lazy(() => import("../pages/billing/Billing"));
 const UserProfile = lazy(() => import("../pages/profile/UserProfile"));
 const ReportBuilder = lazy(() => import("../pages/reports/ReportBuilder"));
 const ScheduledReports = lazy(() => import("../pages/reports/ScheduledReports"));
@@ -68,6 +69,7 @@ export function AppRoutes() {
             <Route path={ROUTES.invites} element={<Invites />} />
             <Route path={ROUTES.approvals} element={<Approvals />} />
             <Route path={ROUTES.profile} element={<UserProfile />} />
+            <Route path={ROUTES.billing} element={<Billing />} />
           </Route>
         </Route>
 

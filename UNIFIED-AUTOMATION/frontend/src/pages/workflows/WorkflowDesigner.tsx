@@ -642,8 +642,49 @@ export default function WorkflowDesigner() {
             {textField("message", "Approval message", "Please review this workflow run")}
           </Space>
         );
-      case "CRON_TRIGGER":
-        return <Space direction="vertical" style={{ width: "100%" }}>{textField("cronExpression", "Cron expression", "0 0 9 * * ?")}</Space>;
+      case "CRON_TRIGGER": {
+        const cronPresets = [
+          { label: "Every 5 min", value: "0 */5 * * * ?", desc: "Triggers every 5 minutes" },
+          { label: "Every 15 min", value: "0 */15 * * * ?", desc: "Triggers every 15 minutes" },
+          { label: "Hourly", value: "0 0 * * * ?", desc: "At the start of every hour" },
+          { label: "Daily (09:00 AM)", value: "0 0 9 * * ?", desc: "Every day at 09:00 AM UTC" },
+          { label: "Weekdays (09:00 AM)", value: "0 0 9 ? * MON-FRI", desc: "Monday to Friday at 09:00 AM UTC" },
+          { label: "Weekly (Monday)", value: "0 0 0 ? * MON", desc: "Every Monday at midnight UTC" },
+        ];
+        const currentCron = String(selectedConfig.cronExpression ?? "0 0 9 * * ?");
+        const matchedPreset = cronPresets.find((p) => p.value === currentCron);
+
+        return (
+          <Space direction="vertical" style={{ width: "100%" }} size="middle">
+            <div>
+              <Typography.Text type="secondary" style={{ display: "block", marginBottom: 6 }}>
+                Quick Schedule Presets
+              </Typography.Text>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
+                {cronPresets.map((preset) => (
+                  <Tag.CheckableTag
+                    key={preset.value}
+                    checked={currentCron === preset.value}
+                    onChange={() => updateSelectedConfigField("cronExpression", preset.value)}
+                    style={{ borderRadius: 6, padding: "3px 8px", cursor: "pointer" }}
+                  >
+                    {preset.label}
+                  </Tag.CheckableTag>
+                ))}
+              </div>
+            </div>
+            {textField("cronExpression", "Quartz Cron Expression", "0 0 9 * * ?")}
+            <div style={{ padding: 10, borderRadius: 8, background: "rgba(124, 58, 237, 0.08)", border: "1px solid rgba(124, 58, 237, 0.2)" }}>
+              <Typography.Text strong style={{ display: "block", color: "#7c3aed", fontSize: 13 }}>
+                Schedule Preview:
+              </Typography.Text>
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                {matchedPreset ? matchedPreset.desc : `Custom Quartz schedule: ${currentCron}`}
+              </Typography.Text>
+            </div>
+          </Space>
+        );
+      }
       case "SUB_WORKFLOW":
         return <Space direction="vertical" style={{ width: "100%" }}>{numberField("workflowId", "Child workflow ID")}</Space>;
       case "WEBHOOK":
