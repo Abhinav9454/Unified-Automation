@@ -14,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -24,6 +25,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/workflows")
@@ -31,9 +33,11 @@ import java.util.List;
 public class WorkflowController {
 
     private final WorkflowService workflowService;
+    private final ObjectMapper objectMapper;
 
-    public WorkflowController(WorkflowService workflowService) {
+    public WorkflowController(WorkflowService workflowService, ObjectMapper objectMapper) {
         this.workflowService = workflowService;
+        this.objectMapper = objectMapper;
     }
 
     @GetMapping
@@ -106,10 +110,24 @@ public class WorkflowController {
 
     @PostMapping("/{id}/execute")
     @PreAuthorize("hasAnyRole('USER', 'ADMIN', 'SUPER_ADMIN')")
-    public ResponseEntity<ApiResponse<ExecutionResult>> executeWorkflow(@PathVariable Long id, Authentication authentication) {
+    public ResponseEntity<ApiResponse<ExecutionResult>> executeWorkflow(
+            @PathVariable Long id,
+            @RequestBody(required = false) Map<String, Object> body,
+            Authentication authentication) {
+        String inputPayload = null;
+        if (body != null && !body.isEmpty()) {
+            if (body.containsKey("inputPayload") && body.get("inputPayload") instanceof String str) {
+                inputPayload = str;
+            } else {
+                try {
+                    inputPayload = objectMapper.writeValueAsString(body);
+                } catch (Exception ignored) {
+                }
+            }
+        }
         return ResponseEntity.ok(ApiResponse.success(
                 "Workflow execution completed",
-                workflowService.executeWorkflow(id, authentication.getName())
+                workflowService.executeWorkflow(id, inputPayload, authentication.getName())
         ));
     }
 
@@ -135,12 +153,24 @@ public class WorkflowController {
     }
 
     @GetMapping("/{id}/webhook")
-    @PreAuthorize("hasAnyRole('USER', 'ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('USER', 'VIEWER', 'EDITOR', 'ADMIN', 'SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<WorkflowWebhookResponse>> getWorkflowWebhook(@PathVariable Long id,
                                                                                    Authentication authentication) {
         return ResponseEntity.ok(ApiResponse.success(
                 "Workflow webhook fetched successfully",
                 workflowService.getWebhook(id, authentication.getName())
+        ));
+    }
+
+    @PostMapping("/{id}/simulate-webhook")
+    @PreAuthorize("hasAnyRole('USER', 'EDITOR', 'ADMIN', 'SUPER_ADMIN')")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> simulateWebhook(
+            @PathVariable Long id,
+            @RequestBody(required = false) Map<String, Object> body,
+            Authentication authentication) {
+        return ResponseEntity.ok(ApiResponse.success(
+                "Webhook simulation completed",
+                workflowService.simulateWebhook(id, body, authentication.getName())
         ));
     }
 }

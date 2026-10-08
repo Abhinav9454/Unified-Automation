@@ -1,12 +1,12 @@
 package com.unified.automation.repository;
 
 import com.unified.automation.entity.WorkflowVersion;
-import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.mongodb.repository.MongoRepository;
 
 import java.util.List;
 import java.util.Optional;
 
-public interface WorkflowVersionRepository extends JpaRepository<WorkflowVersion, Long> {
+public interface WorkflowVersionRepository extends MongoRepository<WorkflowVersion, Long> {
 
     List<WorkflowVersion> findByWorkflowIdOrderByVersionNumberDesc(Long workflowId);
 

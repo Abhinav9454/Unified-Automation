@@ -39,8 +39,12 @@ export const workflowsApi = api.injectEndpoints({
       query: (id) => ({ url: `/workflows/${id}/duplicate`, method: "POST" }),
       invalidatesTags: ["Workflow", "Task", "Report"],
     }),
-    executeWorkflow: builder.mutation<ApiResponse<WorkflowExecutionResult>, number>({
-      query: (id) => ({ url: `/workflows/${id}/execute`, method: "POST" }),
+    executeWorkflow: builder.mutation<ApiResponse<WorkflowExecutionResult>, { id: number; inputPayload?: string } | number>({
+      query: (arg) => {
+        const id = typeof arg === "number" ? arg : arg.id;
+        const data = typeof arg === "object" && arg.inputPayload ? { inputPayload: arg.inputPayload } : undefined;
+        return { url: `/workflows/${id}/execute`, method: "POST", data };
+      },
       invalidatesTags: ["Report", "Workflow"],
     }),
     getWorkflowVersions: builder.query<ApiResponse<WorkflowVersion[]>, number>({
@@ -55,6 +59,33 @@ export const workflowsApi = api.injectEndpoints({
       query: (id) => ({ url: `/workflows/${id}/webhook` }),
       providesTags: ["Workflow"],
     }),
+    simulateWebhook: builder.mutation<
+      ApiResponse<{
+        workflowId: number;
+        workflowName: string;
+        token: string;
+        webhookUrl: string;
+        signingSecret: string;
+        timestamp: string;
+        signature: string;
+        expectedSignature: string;
+        signatureValid: boolean;
+        signatureError?: string | null;
+        durationMs: number;
+        headersSent: Record<string, string>;
+        status: string;
+        message: string;
+        executionId?: number | null;
+      }>,
+      { id: number; payload?: unknown; signature?: string; timestamp?: string; bypassSignature?: boolean }
+    >({
+      query: ({ id, ...body }) => ({
+        url: `/workflows/${id}/simulate-webhook`,
+        method: "POST",
+        data: body,
+      }),
+      invalidatesTags: ["Workflow", "Report"],
+    }),
   }),
 });
 
@@ -68,6 +99,7 @@ export const {
   useGetWorkflowWebhookQuery,
   useGetWorkflowsQuery,
   useRestoreWorkflowVersionMutation,
+  useSimulateWebhookMutation,
   useUpdateWorkflowStatusMutation,
   useUpdateWorkflowMutation,
 } = workflowsApi;

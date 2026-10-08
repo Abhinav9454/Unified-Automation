@@ -44,9 +44,35 @@ export const TASK_NODE_TYPES: { label: string; value: TaskType }[] = [
   { label: "Approval Step", value: "APPROVAL" },
   { label: "Notification", value: "NOTIFICATION" },
   { label: "Sub-Workflow", value: "SUB_WORKFLOW" },
+  { label: "AI Prompt / Generate", value: "AI_PROMPT" },
+  { label: "AI Summarizer", value: "AI_SUMMARIZE" },
+  { label: "AI Structured Extract", value: "AI_EXTRACT" },
+  { label: "Slack Notification", value: "SLACK" },
+  { label: "Discord Webhook", value: "DISCORD" },
+  { label: "Telegram Bot Alert", value: "TELEGRAM" },
+  { label: "GitHub Issue / Action", value: "GITHUB" },
+  { label: "Google Sheets Row", value: "GOOGLE_SHEETS" },
 ];
 
 export const TOOL_CATALOG = [
+  {
+    category: "App Connectors",
+    tools: [
+      { type: "SLACK", title: "Slack", description: "Post notifications, alert messages, and workflow summaries to Slack channels." },
+      { type: "DISCORD", title: "Discord", description: "Trigger rich embeds and webhook alerts in Discord community channels." },
+      { type: "TELEGRAM", title: "Telegram", description: "Send instant alerts and updates via Telegram Bot API directly to chat IDs." },
+      { type: "GITHUB", title: "GitHub", description: "Create issues, track bugs, or automate repository actions." },
+      { type: "GOOGLE_SHEETS", title: "Google Sheets", description: "Append rows, log form inputs, and synchronize data into spreadsheets." },
+    ],
+  },
+  {
+    category: "AI & Intelligence",
+    tools: [
+      { type: "AI_PROMPT", title: "AI Prompt / Generate", description: "Use Gemini or LLMs to generate text, draft responses, or reason over data." },
+      { type: "AI_SUMMARIZE", title: "AI Summarizer", description: "Summarize long documents, customer feedback, emails, or logs." },
+      { type: "AI_EXTRACT", title: "AI Structured Extract", description: "Extract structured JSON, key entities, or fields from unstructured text." },
+    ],
+  },
   {
     category: "Triggers",
     tools: [

@@ -18,6 +18,7 @@ export type RegisterPayload = {
   lastName?: string;
   organizationName?: string;
   organizationSlug?: string;
+  inviteToken?: string;
 };
 
 export type RefreshTokenPayload = {

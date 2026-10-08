@@ -116,9 +116,9 @@ public class ChatAssistantService {
             );
         }
 
-        if (containsAny(lower, "docker", "run", "start", "setup", "mysql")) {
+        if (containsAny(lower, "docker", "run", "start", "setup", "mongodb", "mongo")) {
             return new ChatResponse(
-                    "Use docker compose up -d from the project root. Frontend runs on %s, backend on %s/api, and MySQL is mapped to port 3308 with the configured automation database."
+                    "Use docker compose up -d from the project root. Frontend runs on %s and backend on %s/api, using the configured MongoDB Atlas database."
                             .formatted(frontendUrl, backendUrl),
                     List.of("Check container status", "Backend health URL", "Default admin login")
             );

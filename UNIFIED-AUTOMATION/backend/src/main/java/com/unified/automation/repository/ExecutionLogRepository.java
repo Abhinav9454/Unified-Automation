@@ -2,12 +2,12 @@ package com.unified.automation.repository;
 
 import com.unified.automation.entity.ExecutionLog;
 import com.unified.automation.entity.ExecutionStatus;
-import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.mongodb.repository.MongoRepository;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
-public interface ExecutionLogRepository extends JpaRepository<ExecutionLog, Long> {
+public interface ExecutionLogRepository extends MongoRepository<ExecutionLog, Long> {
 
     long countByStatus(ExecutionStatus status);
 

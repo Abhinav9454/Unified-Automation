@@ -10,9 +10,12 @@ import com.unified.automation.entity.Role;
 import com.unified.automation.entity.User;
 import com.unified.automation.exception.ResourceNotFoundException;
 import com.unified.automation.exception.UnauthorizedException;
+import com.unified.automation.entity.WorkspaceInvite;
+import com.unified.automation.entity.WorkspaceInviteStatus;
 import com.unified.automation.repository.OrganizationRepository;
 import com.unified.automation.repository.RoleRepository;
 import com.unified.automation.repository.UserRepository;
+import com.unified.automation.repository.WorkspaceInviteRepository;
 import com.unified.automation.util.JwtUtils;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -22,6 +25,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.Set;
 
 @Service
@@ -35,6 +40,8 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtUtils jwtUtils;
     private final UserDetailsService userDetailsService;
+    private final WorkspaceInviteRepository workspaceInviteRepository;
+    private final AuditLogService auditLogService;
 
     public AuthService(AuthenticationManager authenticationManager,
                        UserRepository userRepository,
@@ -42,7 +49,9 @@ public class AuthService {
                        OrganizationRepository organizationRepository,
                        PasswordEncoder passwordEncoder,
                        JwtUtils jwtUtils,
-                       UserDetailsService userDetailsService) {
+                       UserDetailsService userDetailsService,
+                       WorkspaceInviteRepository workspaceInviteRepository,
+                       AuditLogService auditLogService) {
         this.authenticationManager = authenticationManager;
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
@@ -50,6 +59,8 @@ public class AuthService {
         this.passwordEncoder = passwordEncoder;
         this.jwtUtils = jwtUtils;
         this.userDetailsService = userDetailsService;
+        this.workspaceInviteRepository = workspaceInviteRepository;
+        this.auditLogService = auditLogService;
     }
 
     public JwtResponse login(LoginRequest request) {
@@ -74,11 +85,36 @@ public class AuthService {
             throw new IllegalArgumentException("Email already exists");
         }
 
-        Role userRole = roleRepository.findByName("ROLE_USER")
-                .orElseThrow(() -> new ResourceNotFoundException("Default role missing"));
-        Role adminRole = roleRepository.findByName("ROLE_ADMIN")
-                .orElseThrow(() -> new ResourceNotFoundException("Admin role missing"));
-        Organization organization = resolveSignupOrganization(request);
+        WorkspaceInvite invite = null;
+        if (request.inviteToken() != null && !request.inviteToken().isBlank()) {
+            invite = workspaceInviteRepository.findByToken(request.inviteToken().trim())
+                    .orElseThrow(() -> new IllegalArgumentException("Invalid invite token"));
+            if (invite.getStatus() != WorkspaceInviteStatus.PENDING || invite.isAccepted()) {
+                throw new IllegalArgumentException("This invite link is no longer valid or has already been used");
+            }
+            if (invite.getExpiresAt() != null && invite.getExpiresAt().isBefore(LocalDateTime.now())) {
+                invite.setStatus(WorkspaceInviteStatus.EXPIRED);
+                workspaceInviteRepository.save(invite);
+                throw new IllegalArgumentException("This invite link has expired");
+            }
+        }
+
+        Organization organization;
+        Set<Role> assignedRoles = new HashSet<>();
+
+        if (invite != null) {
+            organization = invite.getOrganization();
+            Role invitedRole = roleRepository.findByName(invite.getRoleName())
+                    .orElseGet(() -> roleRepository.findByName("ROLE_USER").orElseThrow());
+            assignedRoles.add(invitedRole);
+        } else {
+            Role userRole = roleRepository.findByName("ROLE_USER")
+                    .orElseThrow(() -> new ResourceNotFoundException("Default role missing"));
+            Role adminRole = roleRepository.findByName("ROLE_ADMIN")
+                    .orElseThrow(() -> new ResourceNotFoundException("Admin role missing"));
+            organization = resolveSignupOrganization(request);
+            assignedRoles.addAll(isCompanySignup(request) ? Set.of(userRole, adminRole) : Set.of(userRole));
+        }
 
         User user = new User();
         user.setOrganization(organization);
@@ -88,9 +124,19 @@ public class AuthService {
         user.setFirstName(request.firstName());
         user.setLastName(request.lastName());
         user.setEnabled(true);
-        user.setRoles(isCompanySignup(request) ? Set.of(userRole, adminRole) : Set.of(userRole));
+        user.setRoles(assignedRoles);
 
-        return buildJwtResponse(userRepository.save(user));
+        User savedUser = userRepository.save(user);
+
+        if (invite != null) {
+            invite.setAccepted(true);
+            invite.setStatus(WorkspaceInviteStatus.ACCEPTED);
+            invite.setAcceptedAt(LocalDateTime.now());
+            workspaceInviteRepository.save(invite);
+            auditLogService.record(savedUser, "INVITE_ACCEPTED", "WORKSPACE_INVITE", String.valueOf(invite.getId()), "Joined workspace " + organization.getName());
+        }
+
+        return buildJwtResponse(savedUser);
     }
 
     public JwtResponse refreshToken(RefreshTokenRequest request) {

@@ -115,6 +115,14 @@ public class JwtUtils {
     }
 
     private SecretKey getSigningKey() {
-        return Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
+        byte[] secretBytes = jwtSecret.getBytes(StandardCharsets.UTF_8);
+        if (secretBytes.length < 64) {
+            try {
+                secretBytes = java.security.MessageDigest.getInstance("SHA-512").digest(secretBytes);
+            } catch (java.security.NoSuchAlgorithmException e) {
+                throw new IllegalStateException("SHA-512 not supported", e);
+            }
+        }
+        return Keys.hmacShaKeyFor(secretBytes);
     }
 }

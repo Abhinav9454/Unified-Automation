@@ -14,9 +14,9 @@ This Spring Boot application provides the API, authentication, workflow executio
 
 - Java 17 JDK
 - Maven 3.9+
-- MySQL 8
+- MongoDB Atlas
 
-Docker is recommended when Maven or MySQL is not installed locally.
+Docker is recommended when Maven is not installed locally.
 
 ## Run with Docker
 
@@ -30,9 +30,8 @@ The API is available at `http://localhost:8080/api`.
 
 ## Run Locally
 
-1. Start MySQL and create the `automation_db` database.
-2. Update `src/main/resources/application-dev.properties` if the database connection differs from the default development setup.
-3. Run:
+1. Set `MONGODB_URI` to your MongoDB Atlas connection string.
+2. Run:
 
 ```bash
 mvn spring-boot:run
@@ -72,12 +71,7 @@ mvn spring-boot:run -Dspring-boot.run.profiles=dev
 
 ## Database Migrations
 
-Flyway applies migrations automatically at startup.
-
-- Files are in `src/main/resources/db/migration`.
-- Use the format `V<number>__description.sql`.
-- Create a new migration for every schema change.
-- Never rename or modify a migration already used by a shared database.
+MongoDB indexes are created automatically from document annotations when the application starts.
 
 ## Configuration
 
@@ -85,13 +79,15 @@ Common settings are in `src/main/resources/application.properties`.
 
 | Setting | Purpose |
 | --- | --- |
-| `spring.datasource.*` | MySQL connection details |
+| `MONGODB_URI` | MongoDB Atlas connection string for the `mongo` profile |
 | `jwt.secret` | JWT signing secret |
 | `cors.allowed-origins` | Allowed frontend origins |
 | `app.frontend.url` | Frontend address used by the backend |
 | `gemini.api-key` | Optional chat-assistant key |
 
 Do not commit production passwords, API keys, or JWT secrets. Provide them through environment variables or a secure deployment platform.
+
+The application runs with the `mongo` profile by default. Set `MONGODB_URI` before starting the backend; the URI must include the Atlas database name, for example `...mongodb.net/unified_automation`.
 
 ## Package Layout
 

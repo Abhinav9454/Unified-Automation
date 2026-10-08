@@ -24,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @Transactional
@@ -136,9 +137,15 @@ public class WorkflowService {
     }
 
     public ExecutionResult executeWorkflow(Long id, String username) {
+        return executeWorkflow(id, null, username);
+    }
+
+    public ExecutionResult executeWorkflow(Long id, String inputPayload, String username) {
         User actor = findUser(username);
         Workflow workflow = ensureVisible(findWorkflow(id), actor);
-        ExecutionResult result = taskExecutionService.executeWorkflow(workflow);
+        ExecutionResult result = (inputPayload != null && !inputPayload.isBlank())
+                ? taskExecutionService.executeWorkflow(workflow, inputPayload)
+                : taskExecutionService.executeWorkflow(workflow);
         auditLogService.record(actor, "WORKFLOW_EXECUTED", "Workflow", workflow.getId().toString(), metadata(workflow));
         return result;
     }
@@ -169,6 +176,41 @@ public class WorkflowService {
 
     public WorkflowWebhookResponse getWebhook(Long id, String username) {
         return workflowWebhookService.getOrCreateWebhook(id, username);
+    }
+
+    public Map<String, Object> simulateWebhook(Long workflowId, Map<String, Object> requestBody, String username) {
+        String payloadJson = "{}";
+        boolean bypassSignature = false;
+        String customSignature = null;
+        String customTimestamp = null;
+
+        if (requestBody != null) {
+            if (requestBody.containsKey("payload")) {
+                Object p = requestBody.get("payload");
+                if (p instanceof String s) {
+                    payloadJson = s;
+                } else {
+                    try {
+                        payloadJson = objectMapper.writeValueAsString(p);
+                    } catch (Exception ignored) {
+                    }
+                }
+            } else if (requestBody.containsKey("inputPayload")) {
+                payloadJson = String.valueOf(requestBody.get("inputPayload"));
+            }
+
+            if (requestBody.containsKey("bypassSignature") && Boolean.TRUE.equals(requestBody.get("bypassSignature"))) {
+                bypassSignature = true;
+            }
+            if (requestBody.containsKey("signature") && requestBody.get("signature") != null) {
+                customSignature = String.valueOf(requestBody.get("signature"));
+            }
+            if (requestBody.containsKey("timestamp") && requestBody.get("timestamp") != null) {
+                customTimestamp = String.valueOf(requestBody.get("timestamp"));
+            }
+        }
+
+        return workflowWebhookService.simulateWebhook(workflowId, username, payloadJson, bypassSignature, customSignature, customTimestamp);
     }
 
     private Workflow findWorkflow(Long id) {

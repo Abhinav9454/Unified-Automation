@@ -13,6 +13,8 @@ import type { RoleName, User, UserFormValues } from "../../types/user";
 
 const roleOptions: { label: string; value: RoleName }[] = [
   { label: "User", value: "ROLE_USER" },
+  { label: "Workflow Editor", value: "ROLE_EDITOR" },
+  { label: "Workflow Viewer", value: "ROLE_VIEWER" },
   { label: "Admin", value: "ROLE_ADMIN" },
   { label: "Super Admin", value: "ROLE_SUPER_ADMIN" },
 ];
@@ -78,7 +80,23 @@ export default function UserManagement() {
             { title: "Email", dataIndex: "email" },
             { title: "Company", dataIndex: "organizationName" },
             { title: "Enabled", dataIndex: "enabled", render: (value) => <Tag color={value ? "green" : "red"}>{value ? "YES" : "NO"}</Tag> },
-            { title: "Roles", render: (_, record) => record.roles.map((role) => <Tag key={role}>{role}</Tag>) },
+            {
+              title: "Roles",
+              render: (_, record) =>
+                record.roles.map((role) => {
+                  const color =
+                    role === "ROLE_SUPER_ADMIN"
+                      ? "purple"
+                      : role === "ROLE_ADMIN"
+                      ? "blue"
+                      : role === "ROLE_EDITOR"
+                      ? "cyan"
+                      : role === "ROLE_VIEWER"
+                      ? "orange"
+                      : "green";
+                  return <Tag key={role} color={color}>{role.replace("ROLE_", "")}</Tag>;
+                }),
+            },
             {
               title: "Actions",
               render: (_, record) => (

@@ -1,113 +1,141 @@
-# Unified Automation
+# ⚡ Unified Automation
 
-Unified Automation is a self-hosted workflow automation platform. It helps teams create, schedule, run, and monitor workflows from one web application.
+> **Next-Generation Self-Hosted Workflow Automation & AI Orchestration Platform**
 
-## Project Overview
+Unified Automation is a modern, enterprise-ready workflow automation platform designed to create, schedule, debug, and execute complex business logic and AI agents from an intuitive visual interface.
 
-| Part | Purpose | Main Technologies |
+![Unified Automation](https://img.shields.io/badge/Java-17-orange.svg)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.2.5-brightgreen.svg)
+![React](https://img.shields.io/badge/React-18-blue.svg)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.0-blue.svg)
+![MongoDB](https://img.shields.io/badge/Database-MongoDB%20Atlas-green.svg)
+![Docker](https://img.shields.io/badge/Deployment-Docker%20Compose-2496ED.svg)
+![License](https://img.shields.io/badge/License-MIT-yellow.svg)
+
+---
+
+## 🌟 Key Capabilities
+
+### 1. 🤖 AI & LLM Autonomous Nodes
+- **`AI_PROMPT`**: Direct autonomous prompt execution powered by Google Gemini 1.5 Flash with custom system instructions, variable injection (`{{input}}`), and temperature controls.
+- **`AI_SUMMARIZE`**: Automatic executive summarization of meetings, documents, and customer tickets into concise, actionable bullet points.
+- **`AI_EXTRACT`**: Structured JSON schema extraction pulling entities, dates, sentiment, and categories directly out of unstructured text.
+- Fallback simulation engine ensures workflows remain testable even in offline or dry-run environments.
+
+### 2. 🔌 Pre-built App Connectors & Integrations
+- **Slack**: Channel notifications and alerts with dynamic templating.
+- **Discord**: Webhook broadcasts, rich formatting, and engineering alert embeds.
+- **Telegram**: Bot notifications, community updates, and on-call engineer pings.
+- **GitHub**: Automatic issue creation and CI/CD event webhooks.
+- **Google Sheets**: Append real-time financial, lead, and report records into cloud spreadsheets.
+
+### 3. ⏯️ Visual Execution Replay & Step-by-Step Debugger
+- **Interactive ReactFlow Canvas**: Pulsating visual halos displaying real-time execution states (`Running`, `Success`, `Paused`, `Failed`).
+- **Media Playback Controller**: Full playback toolbar with `Play`, `Pause`, `Step Next`, `Step Previous`, `Reset`, and speed multipliers (`1x`, `2x`, `5x`).
+- **Timeline Scrubber**: Scrub backwards and forwards through any past execution run.
+- **Payload Debugger**: Inject custom JSON payloads into workflows directly from the canvas modal.
+- **Inspector Drawer**: Click any node to inspect formatted input/output JSON and error traces with one-click copy.
+
+### 4. 👥 Multi-Tenant RBAC & Workspace Invitations
+- **Strict Tenant Isolation**: Organization-scoped workflows, credentials, tasks, and audit logs.
+- **Granular Permissions**:
+  - `ROLE_SUPER_ADMIN`: Cross-organization governance and platform administration.
+  - `ROLE_ADMIN`: Workspace management, team invites, and organization settings.
+  - `ROLE_EDITOR`: Workflow creation, node configuration, and execution dispatch.
+  - `ROLE_VIEWER`: Read-only access to workflows, execution history, and reports.
+- **Tokenized Invitations**: Invite team members via email links (`/register?invite=token`) with automatic organization binding and assigned role provisioning.
+
+### 5. 🚀 Production Blueprint Templates Gallery
+- **8 Pre-built Blueprints** with 1-click instantiation:
+  1. *AI Support Ticket Triager & Slack Alert* (`Customer Support`)
+  2. *Smart Meeting Summarizer & Google Sheets Sync* (`AI & Intelligence`)
+  3. *GitHub CI/CD Failure Escalation to Discord & Telegram* (`DevOps`)
+  4. *Inbound Lead Qualifier & AI Outreach Drafter* (`Sales & Marketing`)
+  5. *Scheduled Server Uptime & Health Sentinel* (`Platform Ops`)
+  6. *Daily E-Commerce Revenue & Sheets Sync* (`Data & Analytics`)
+  7. *GitHub Star & Community Telegram Broadcaster* (`Community & Growth`)
+  8. *Enterprise Human-in-the-Loop Invoice Approver* (`Finance & Ops`)
+- Filter by category, search by tool keywords, preview sequential pipeline steps, and clone directly into your active workspace.
+
+### 6. ⚡ Inbound Webhook Simulator & Developer Playground
+- **Public Webhook Gateway**: Inbound webhook triggers (`/api/hooks/{token}`) with HMAC-SHA256 signature verification.
+- **Developer Studio (`/developer`)**:
+  - Real-time HMAC-SHA256 signature generator (`X-UA-Signature`, `X-UA-Timestamp`).
+  - Pre-configured payload presets (Tickets, GitHub PRs, Stripe Orders, Uptime Probes).
+  - Security test modes: Valid HMAC, Corrupted Hash (Tamper detection), and Expired Timestamp (Replay attack prevention).
+  - Instant cURL, Node.js, and Python code generation.
+  - Live WebSocket execution event stream.
+
+---
+
+## 🏗️ Architecture & Technology Stack
+
+| Layer | Technologies | Description |
 | --- | --- | --- |
-| Frontend | Web interface for users and administrators | React, TypeScript, Vite, Ant Design |
-| Backend | REST API, authentication, workflow execution | Java 17, Spring Boot, JPA, Quartz |
-| Database | Persistent application data | MySQL 8 and Flyway |
-| Deployment | Local multi-service environment | Docker Compose and Nginx |
+| **Frontend** | React 18, TypeScript, Vite, Ant Design, ReactFlow | Fast SPA, interactive node designer, visual debugger, and dark-themed developer studio. |
+| **Backend** | Java 17, Spring Boot 3.2.5, Spring Security, Quartz, STOMP WebSockets | High-throughput asynchronous orchestration engine, REST APIs, and event broadcasting. |
+| **Database** | MongoDB Atlas / Spring Data MongoDB | Cloud document database storing workflows, execution logs, version histories, and secrets. |
+| **Gateway & Proxy** | Nginx Reverse Proxy, Docker Compose | Container orchestration managing unified routing between frontend (`:5173`) and API (`:8080`). |
 
-## Key Features
+---
 
-- JWT login, registration, and role-based access.
-- Multi-organization workspaces.
-- Workflow designer with manual execution, webhooks, and schedules.
-- Task execution logs and live status updates using WebSocket/STOMP.
-- Workflow versions, approvals, audit logs, API keys, and encrypted credentials.
-- Dashboards, reports, custom tools, and an optional chat assistant.
+## 🚀 Quick Start with Docker
 
-## Prerequisites
+### 1. Configure Environment Variables
+Copy `.env.example` to `.env`:
+```bash
+cp .env.example .env
+```
+Edit `.env` with your MongoDB connection string and secrets:
+```env
+MONGODB_URI=mongodb+srv://<username>:<password>@your-cluster.mongodb.net/unified_automation?retryWrites=true&w=majority
+JWT_SECRET=your-secure-random-jwt-secret-key-min-32-chars
+GEMINI_API_KEY=your-gemini-api-key-optional
+```
 
-The easiest way to run the project is Docker. Install Docker Desktop.
-
-For development without Docker, install Java 17, Maven 3.9+, Node.js 20+, and MySQL 8.
-
-## Quick Start with Docker
-
-Run this command from the project root:
-
+### 2. Launch with Docker Compose
 ```bash
 docker compose up --build -d
 ```
 
-Open the application at [http://localhost:5173](http://localhost:5173).
+### 3. Access the Application
+- **Frontend Dashboard:** [http://localhost:5173](http://localhost:5173)
+- **Backend REST API:** [http://localhost:8080/api](http://localhost:8080/api)
+- **Swagger OpenAPI Docs:** [http://localhost:8080/api/swagger-ui.html](http://localhost:8080/api/swagger-ui.html)
+- **Health Check:** [http://localhost:8080/api/actuator/health](http://localhost:8080/api/actuator/health)
 
-| Service | Address |
-| --- | --- |
-| Frontend | http://localhost:5173 |
-| Backend API | http://localhost:8080/api |
-| Swagger UI | http://localhost:8080/api/swagger-ui.html |
-| Health check | http://localhost:8080/api/actuator/health |
-| MySQL | `localhost:3308` |
+---
 
-Useful Docker commands:
+## 🔑 Default Development Credentials
 
-```bash
-docker compose ps
-docker compose logs -f backend
-docker compose down
-```
+On initial database boot, a super-admin account is automatically seeded:
 
-> `docker compose down` keeps the database volume. Use `docker compose down -v` only when you intentionally want to remove all local database data.
+| Username | Password | Role |
+| --- | --- | --- |
+| `admin` | `admin123` | `ROLE_SUPER_ADMIN` |
 
-## Default Development Account
+> *Note: Change the default password upon initial login in production environments.*
 
-On a new database, the backend creates a development super-admin account.
+---
 
-| Field | Value |
-| --- | --- |
-| Username | `admin` |
-| Password | `admin123` |
+## 💻 Local Development Setup (Without Docker)
 
-Change this account and all credentials before deploying anywhere outside your local machine.
-
-## Run Without Docker
-
-### Start the backend
-
-Start MySQL, then update `backend/src/main/resources/application-dev.properties` if its connection settings differ from your machine.
-
+### Backend (Spring Boot)
+Requirements: **Java 17**, **Maven 3.9+**
 ```bash
 cd backend
-mvn spring-boot:run
+mvn clean spring-boot:run
 ```
 
-### Start the frontend
-
-In a second terminal:
-
+### Frontend (React + Vite)
+Requirements: **Node.js 20+**, **npm 10+**
 ```bash
 cd frontend
-npm ci
+npm install
 npm run dev
 ```
 
-The frontend runs on `http://localhost:5173` and forwards `/api` requests to the local backend.
+---
 
-## Project Structure
-
-```text
-UNIFIED-AUTOMATION/
-├── backend/           Spring Boot API and Flyway migrations
-├── frontend/          React application
-├── docker-compose.yml Local Docker setup
-├── package.json       Root convenience commands
-└── README.md          Project documentation
-```
-
-## Important Notes
-
-- Flyway manages database changes in `backend/src/main/resources/db/migration`.
-- Add a new Flyway migration for every schema change; do not edit migrations already applied to a shared database.
-- Docker Compose uses development credentials. Use environment variables or a secrets manager in production.
-- The optional chat assistant uses `gemini.api-key`; the app uses a fallback response when it is not configured.
-
-## More Documentation
-
-- [Backend guide](backend/README.md)
-- [Frontend guide](frontend/README.md)
-
+## 📄 License
+This project is licensed under the [MIT License](LICENSE).

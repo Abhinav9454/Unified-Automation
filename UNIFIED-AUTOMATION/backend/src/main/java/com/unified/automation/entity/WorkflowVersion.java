@@ -10,10 +10,12 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import org.hibernate.annotations.CreationTimestamp;
+import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.LocalDateTime;
 
 @Entity
+@Document(collection = "workflow_versions")
 @Table(name = "workflow_versions")
 public class WorkflowVersion {
 
@@ -46,6 +48,10 @@ public class WorkflowVersion {
 
     public Long getId() {
         return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
     }
 
     public Workflow getWorkflow() {

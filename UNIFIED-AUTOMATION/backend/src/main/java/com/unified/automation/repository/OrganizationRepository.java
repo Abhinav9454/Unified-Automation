@@ -1,11 +1,11 @@
 package com.unified.automation.repository;
 
 import com.unified.automation.entity.Organization;
-import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.mongodb.repository.MongoRepository;
 
 import java.util.Optional;
 
-public interface OrganizationRepository extends JpaRepository<Organization, Long> {
+public interface OrganizationRepository extends MongoRepository<Organization, Long> {
 
     Optional<Organization> findBySlug(String slug);
 

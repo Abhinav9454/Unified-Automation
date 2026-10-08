@@ -8,9 +8,16 @@ import {
   DownloadOutlined,
   FieldTimeOutlined,
   ForkOutlined,
+  GithubOutlined,
   MailOutlined,
+  MessageOutlined,
   NodeIndexOutlined,
   PlayCircleOutlined,
+  RobotOutlined,
+  SendOutlined,
+  SlackOutlined,
+  TableOutlined,
+  FileTextOutlined,
   SafetyCertificateOutlined,
   ThunderboltOutlined,
   UploadOutlined,
@@ -65,6 +72,14 @@ const nodeMeta = {
   NOTIFICATION: { label: "Notify", accent: "#dc2626", icon: <ThunderboltOutlined /> },
   SUB_WORKFLOW: { label: "Sub-flow", accent: "#4338ca", icon: <NodeIndexOutlined /> },
   CUSTOM_TOOL: { label: "Custom", accent: "#0f766e", icon: <ThunderboltOutlined /> },
+  AI_PROMPT: { label: "AI Prompt", accent: "#8b5cf6", icon: <RobotOutlined /> },
+  AI_SUMMARIZE: { label: "AI Summarize", accent: "#a855f7", icon: <FileTextOutlined /> },
+  AI_EXTRACT: { label: "AI Extract", accent: "#ec4899", icon: <CodeOutlined /> },
+  SLACK: { label: "Slack", accent: "#4a154b", icon: <SlackOutlined /> },
+  DISCORD: { label: "Discord", accent: "#5865f2", icon: <MessageOutlined /> },
+  TELEGRAM: { label: "Telegram", accent: "#229ed9", icon: <SendOutlined /> },
+  GITHUB: { label: "GitHub", accent: "#24292f", icon: <GithubOutlined /> },
+  GOOGLE_SHEETS: { label: "Sheets", accent: "#0f9d58", icon: <TableOutlined /> },
 } as const;
 
 const getNodeMeta = (type: string) => nodeMeta[type as keyof typeof nodeMeta] ?? {
@@ -187,6 +202,108 @@ const simulateNode = (node: Node<WorkflowNodeData>, input: unknown): WorkflowTes
           status: "SUCCESS",
           output: { ...base, childWorkflowId: configObject.workflowId ?? null },
         };
+      case "AI_PROMPT":
+        return {
+          nodeId: node.id,
+          label: node.data.label,
+          type: node.data.type,
+          status: "SUCCESS",
+          output: {
+            ...base,
+            model: configObject.model ?? "gemini-1.5-flash",
+            response: "AI Analysis: The input workflow data was parsed and evaluated successfully.",
+          },
+        };
+      case "AI_SUMMARIZE":
+        return {
+          nodeId: node.id,
+          label: node.data.label,
+          type: node.data.type,
+          status: "SUCCESS",
+          output: {
+            ...base,
+            summary: ["Key workflow trigger event parsed", "Processed input payload and highlighted key metrics"],
+          },
+        };
+      case "AI_EXTRACT":
+        return {
+          nodeId: node.id,
+          label: node.data.label,
+          type: node.data.type,
+          status: "SUCCESS",
+          output: {
+            ...base,
+            extracted: {
+              status: "parsed",
+              entities: configObject.fieldsToExtract ?? "name, email, priority",
+            },
+          },
+        };
+      case "SLACK":
+        return {
+          nodeId: node.id,
+          label: node.data.label,
+          type: node.data.type,
+          status: "SUCCESS",
+          output: {
+            ...base,
+            channel: configObject.channel ?? "#general",
+            delivered: true,
+            simulated: true,
+          },
+        };
+      case "DISCORD":
+        return {
+          nodeId: node.id,
+          label: node.data.label,
+          type: node.data.type,
+          status: "SUCCESS",
+          output: {
+            ...base,
+            username: configObject.username ?? "Unified Bot",
+            delivered: true,
+            simulated: true,
+          },
+        };
+      case "TELEGRAM":
+        return {
+          nodeId: node.id,
+          label: node.data.label,
+          type: node.data.type,
+          status: "SUCCESS",
+          output: {
+            ...base,
+            chatId: configObject.chatId ?? "@channel",
+            delivered: true,
+            simulated: true,
+          },
+        };
+      case "GITHUB":
+        return {
+          nodeId: node.id,
+          label: node.data.label,
+          type: node.data.type,
+          status: "SUCCESS",
+          output: {
+            ...base,
+            repo: `${configObject.owner ?? "owner"}/${configObject.repo ?? "repo"}`,
+            created: true,
+            simulated: true,
+          },
+        };
+      case "GOOGLE_SHEETS":
+        return {
+          nodeId: node.id,
+          label: node.data.label,
+          type: node.data.type,
+          status: "SUCCESS",
+          output: {
+            ...base,
+            spreadsheetId: configObject.spreadsheetId ?? "mock_sheet_id",
+            appendedRow: configObject.rowValues ?? "sample,data",
+            simulated: true,
+          },
+        };
       default:
         return {
           nodeId: node.id,
@@ -221,6 +338,22 @@ const configTemplateFor = (taskType: WorkflowNodeData["type"]) => {
       return '{\n  "workflowId": 1\n}';
     case "HTTP":
       return '{\n  "url": "https://api.example.com",\n  "method": "POST"\n}';
+    case "AI_PROMPT":
+      return '{\n  "model": "gemini-1.5-flash",\n  "prompt": "Evaluate this incoming message and draft an automated reply:\\n{{input}}",\n  "systemInstruction": "You are a helpful AI automation assistant in Unified Automation.",\n  "temperature": 0.7\n}';
+    case "AI_SUMMARIZE":
+      return '{\n  "model": "gemini-1.5-flash",\n  "textToSummarize": "{{input}}",\n  "maxSentences": 3\n}';
+    case "AI_EXTRACT":
+      return '{\n  "model": "gemini-1.5-flash",\n  "text": "{{input}}",\n  "fieldsToExtract": "name, email, priority, intent"\n}';
+    case "SLACK":
+      return '{\n  "webhookUrl": "https://hooks.slack.com/services/...",\n  "channel": "#general",\n  "message": "Workflow notification: {{input}}"\n}';
+    case "DISCORD":
+      return '{\n  "webhookUrl": "https://discord.com/api/webhooks/...",\n  "username": "Unified Bot",\n  "content": "Alert: {{input}}"\n}';
+    case "TELEGRAM":
+      return '{\n  "botToken": "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11",\n  "chatId": "-100123456789",\n  "text": "Telegram alert: {{input}}"\n}';
+    case "GITHUB":
+      return '{\n  "token": "ghp_xxxxxxxxxxxx",\n  "owner": "my-org",\n  "repo": "my-repo",\n  "title": "Automated workflow issue",\n  "body": "Reported details:\\n{{input}}"\n}';
+    case "GOOGLE_SHEETS":
+      return '{\n  "spreadsheetId": "1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms",\n  "webhookUrl": "https://script.google.com/macros/s/.../exec",\n  "rowValues": "Timestamp, Status, {{input}}"\n}';
     default:
       return "{}";
   }
@@ -525,6 +658,108 @@ export default function WorkflowDesigner() {
                 style={{ width: "100%" }}
               />
             </div>
+          </Space>
+        );
+      case "AI_PROMPT":
+        return (
+          <Space direction="vertical" style={{ width: "100%" }}>
+            <div>
+              <Typography.Text type="secondary">AI Model</Typography.Text>
+              <Select
+                value={String(selectedConfig.model ?? "gemini-1.5-flash")}
+                onChange={(value) => updateSelectedConfigField("model", value)}
+                options={[
+                  { label: "Google Gemini 1.5 Flash (Fast)", value: "gemini-1.5-flash" },
+                  { label: "Google Gemini 1.5 Pro (Deep)", value: "gemini-1.5-pro" },
+                  { label: "OpenAI GPT-4o-mini", value: "gpt-4o-mini" },
+                  { label: "OpenAI GPT-4o", value: "gpt-4o" },
+                ]}
+                style={{ width: "100%" }}
+              />
+            </div>
+            {textField("prompt", "Prompt Template (use {{input}} for dynamic data)", "Analyze this incoming payload:\n{{input}}")}
+            {textField("systemInstruction", "System Instruction", "You are an autonomous AI analyst in Unified Automation.")}
+            {numberField("temperature", "Temperature (0.0 = deterministic, 1.0 = creative)")}
+          </Space>
+        );
+      case "AI_SUMMARIZE":
+        return (
+          <Space direction="vertical" style={{ width: "100%" }}>
+            <div>
+              <Typography.Text type="secondary">AI Model</Typography.Text>
+              <Select
+                value={String(selectedConfig.model ?? "gemini-1.5-flash")}
+                onChange={(value) => updateSelectedConfigField("model", value)}
+                options={[
+                  { label: "Google Gemini 1.5 Flash", value: "gemini-1.5-flash" },
+                  { label: "Google Gemini 1.5 Pro", value: "gemini-1.5-pro" },
+                ]}
+                style={{ width: "100%" }}
+              />
+            </div>
+            {textField("textToSummarize", "Text to Summarize", "{{input}}")}
+            {numberField("maxSentences", "Max Bullet Points / Sentences")}
+          </Space>
+        );
+      case "AI_EXTRACT":
+        return (
+          <Space direction="vertical" style={{ width: "100%" }}>
+            <div>
+              <Typography.Text type="secondary">AI Model</Typography.Text>
+              <Select
+                value={String(selectedConfig.model ?? "gemini-1.5-flash")}
+                onChange={(value) => updateSelectedConfigField("model", value)}
+                options={[
+                  { label: "Google Gemini 1.5 Flash", value: "gemini-1.5-flash" },
+                  { label: "Google Gemini 1.5 Pro", value: "gemini-1.5-pro" },
+                ]}
+                style={{ width: "100%" }}
+              />
+            </div>
+            {textField("text", "Input Text", "{{input}}")}
+            {textField("fieldsToExtract", "Target JSON Fields (comma-separated)", "name, email, priority, intent, sentiment")}
+          </Space>
+        );
+      case "SLACK":
+        return (
+          <Space direction="vertical" style={{ width: "100%" }}>
+            {textField("webhookUrl", "Slack Webhook URL", "https://hooks.slack.com/services/...")}
+            {textField("channel", "Channel (Optional)", "#general")}
+            {textField("message", "Message (use {{input}} for dynamic data)", "Workflow alert: {{input}}")}
+          </Space>
+        );
+      case "DISCORD":
+        return (
+          <Space direction="vertical" style={{ width: "100%" }}>
+            {textField("webhookUrl", "Discord Webhook URL", "https://discord.com/api/webhooks/...")}
+            {textField("username", "Bot Username", "Unified Bot")}
+            {textField("content", "Content / Message", "Alert: {{input}}")}
+          </Space>
+        );
+      case "TELEGRAM":
+        return (
+          <Space direction="vertical" style={{ width: "100%" }}>
+            {textField("botToken", "Telegram Bot Token", "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11")}
+            {textField("chatId", "Chat ID / Channel username", "-100123456789 or @channel")}
+            {textField("text", "Message Text", "Telegram alert: {{input}}")}
+          </Space>
+        );
+      case "GITHUB":
+        return (
+          <Space direction="vertical" style={{ width: "100%" }}>
+            {textField("token", "GitHub Personal Access Token", "ghp_xxxxxxxxxxxx")}
+            {textField("owner", "Repository Owner / Org", "octocat")}
+            {textField("repo", "Repository Name", "Hello-World")}
+            {textField("title", "Issue Title", "Automated Task Issue")}
+            {textField("body", "Issue Body Markdown", "Reported from workflow:\n{{input}}")}
+          </Space>
+        );
+      case "GOOGLE_SHEETS":
+        return (
+          <Space direction="vertical" style={{ width: "100%" }}>
+            {textField("spreadsheetId", "Spreadsheet ID", "1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms")}
+            {textField("webhookUrl", "Google Apps Script Webhook URL", "https://script.google.com/macros/s/.../exec")}
+            {textField("rowValues", "Row Values (Comma-separated, {{input}} supported)", "Timestamp, Status, {{input}}")}
           </Space>
         );
       default:

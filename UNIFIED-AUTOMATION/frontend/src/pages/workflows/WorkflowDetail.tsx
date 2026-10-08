@@ -1,4 +1,4 @@
-import { CopyOutlined, DownOutlined } from "@ant-design/icons";
+import { CopyOutlined, DownOutlined, ThunderboltOutlined } from "@ant-design/icons";
 import { App, Button, Card, Descriptions, Dropdown, Modal, Space, Table, Tag, Typography } from "antd";
 import type { MenuProps } from "antd";
 import { useState } from "react";
@@ -95,6 +95,9 @@ export default function WorkflowDetail() {
             <Button loading={updatingStatus}>Change Status <DownOutlined /></Button>
           </Dropdown>
           <Button icon={<CopyOutlined />} loading={duplicating} onClick={cloneWorkflow}>Duplicate</Button>
+          <Button icon={<ThunderboltOutlined />} onClick={() => navigate(`/developer?workflowId=${workflowId}`)}>
+            Simulate Webhook
+          </Button>
           <Button onClick={() => navigate(`/workflows/${workflowId}/logs`)}>View Logs</Button>
           <Button type="primary" loading={executing} onClick={execute}>Execute Workflow</Button>
         </Space>

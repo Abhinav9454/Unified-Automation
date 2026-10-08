@@ -24,6 +24,8 @@ import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 @Service
 @Transactional
@@ -152,7 +154,7 @@ public class WorkflowWebhookService {
         }
     }
 
-    private String signPayload(String signingSecret, String payloadJson, String timestamp) {
+    public String signPayload(String signingSecret, String payloadJson, String timestamp) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(signingSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
@@ -161,6 +163,72 @@ public class WorkflowWebhookService {
         } catch (Exception exception) {
             throw new IllegalStateException("Unable to generate webhook signature", exception);
         }
+    }
+
+    public Map<String, Object> simulateWebhook(Long workflowId, String username, String payloadJson, boolean bypassSignature, String customSignature, String customTimestamp) {
+        User user = findUser(username);
+        Workflow workflow = ensureVisible(workflowId, user);
+        WorkflowWebhook webhook = ensureWebhook(workflow);
+
+        long startMs = System.currentTimeMillis();
+        String timestamp = (customTimestamp != null && !customTimestamp.isBlank())
+                ? customTimestamp
+                : String.valueOf(OffsetDateTime.now(ZoneOffset.UTC).toEpochSecond());
+
+        String effectivePayload = (payloadJson == null || payloadJson.isBlank()) ? "{}" : payloadJson;
+        String validSignature = signPayload(webhook.getSigningSecret(), effectivePayload, timestamp);
+        String signatureToSend = (customSignature != null && !customSignature.isBlank()) ? customSignature : validSignature;
+
+        boolean signatureValid = true;
+        String signatureError = null;
+
+        if (!bypassSignature) {
+            try {
+                validateSignature(webhook, effectivePayload, signatureToSend, timestamp);
+            } catch (Exception ex) {
+                signatureValid = false;
+                signatureError = ex.getMessage();
+            }
+        }
+
+        ExecutionResult executionResult = null;
+        if (signatureValid) {
+            webhook.setLastTriggeredAt(LocalDateTime.now());
+            webhookRepository.save(webhook);
+            executionResult = taskExecutionService.executeWorkflow(workflow, effectivePayload);
+        }
+
+        long durationMs = System.currentTimeMillis() - startMs;
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("workflowId", workflowId);
+        result.put("workflowName", workflow.getName());
+        result.put("token", webhook.getToken());
+        result.put("webhookUrl", (webhookBaseUrl.endsWith("/") ? webhookBaseUrl.substring(0, webhookBaseUrl.length() - 1) : webhookBaseUrl) + "/" + webhook.getToken());
+        result.put("signingSecret", webhook.getSigningSecret());
+        result.put("timestamp", timestamp);
+        result.put("signature", signatureToSend);
+        result.put("expectedSignature", validSignature);
+        result.put("signatureValid", signatureValid);
+        result.put("signatureError", signatureError);
+        result.put("durationMs", durationMs);
+
+        Map<String, String> headers = new LinkedHashMap<>();
+        headers.put("Content-Type", "application/json");
+        headers.put(SIGNATURE_HEADER, signatureToSend);
+        headers.put(TIMESTAMP_HEADER, timestamp);
+        result.put("headersSent", headers);
+
+        if (executionResult != null) {
+            result.put("status", executionResult.getStatus().name());
+            result.put("message", executionResult.getMessage());
+            result.put("executionId", executionResult.getWorkflowExecutionLogId());
+        } else {
+            result.put("status", "REJECTED");
+            result.put("message", "Webhook rejected by security gateway: " + signatureError);
+        }
+
+        return result;
     }
 
     private WorkflowWebhookResponse toResponse(WorkflowWebhook webhook) {

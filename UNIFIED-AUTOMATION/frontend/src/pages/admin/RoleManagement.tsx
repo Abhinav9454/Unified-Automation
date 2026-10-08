@@ -6,21 +6,33 @@ import type { RoleName, User } from "../../types/user";
 const roles: Array<{ role: RoleName; label: string; description: string; access: string[] }> = [
   {
     role: "ROLE_USER",
-    label: "User",
+    label: "Standard User",
     description: "Can use workspace automation features and manage their own profile.",
     access: ["Dashboard", "Workflows", "Tasks", "Reports", "Credentials", "Approvals"],
   },
   {
+    role: "ROLE_EDITOR",
+    label: "Workflow Editor",
+    description: "Can design, configure, test, and execute automations. Cannot modify team billing or members.",
+    access: ["Workflow Designer", "Task Builder", "Execution Replay", "Debugger", "Dry Runs"],
+  },
+  {
+    role: "ROLE_VIEWER",
+    label: "Workflow Viewer",
+    description: "Read-only access to view workflows, executions, logs, and analytics.",
+    access: ["View Workflows", "Execution Logs", "Analytics & Reports (Read-Only)"],
+  },
+  {
     role: "ROLE_ADMIN",
-    label: "Admin",
-    description: "Can manage users, workflows, tasks, settings, API keys, and workspace operations.",
-    access: ["All user features", "User management", "API keys", "System settings", "Audit logs"],
+    label: "Workspace Admin",
+    description: "Can manage users, invites, settings, credentials, and all automations within the tenant.",
+    access: ["All user features", "Invite Teammates", "User Management", "API Keys", "System Settings", "Audit Logs"],
   },
   {
     role: "ROLE_SUPER_ADMIN",
     label: "Super Admin",
-    description: "Can manage all companies and platform-wide records.",
-    access: ["All admin features", "Company management", "Cross-company visibility"],
+    description: "Full platform-wide authority across all tenant organizations.",
+    access: ["Platform-wide Management", "Cross-tenant visibility", "All features"],
   },
 ];
 

@@ -37,6 +37,8 @@ public class DataSeeder implements ApplicationRunner {
         Role userRole = ensureRole("ROLE_USER");
         Role adminRole = ensureRole("ROLE_ADMIN");
         Role superAdminRole = ensureRole("ROLE_SUPER_ADMIN");
+        Role editorRole = ensureRole("ROLE_EDITOR");
+        Role viewerRole = ensureRole("ROLE_VIEWER");
         Organization platform = ensurePlatformOrganization();
 
         userRepository.findByUsername("admin").orElseGet(() -> {

@@ -1,4 +1,4 @@
-import { CopyOutlined, DeleteOutlined, DownloadOutlined, DownOutlined, EditOutlined, EyeOutlined, FileSearchOutlined, InboxOutlined, PlayCircleOutlined, PlusOutlined, UploadOutlined } from "@ant-design/icons";
+import { AppstoreAddOutlined, CopyOutlined, DeleteOutlined, DownloadOutlined, DownOutlined, EditOutlined, EyeOutlined, FileSearchOutlined, InboxOutlined, PlayCircleOutlined, PlusOutlined, UploadOutlined } from "@ant-design/icons";
 import { App, Button, Dropdown, Empty, Modal, Space, Table, Tag, Timeline, Typography, Upload } from "antd";
 import type { MenuProps } from "antd";
 import type { UploadProps } from "antd";
@@ -194,6 +194,9 @@ export default function WorkflowList() {
               <Button danger onClick={runBulkDelete}>Delete Selected</Button>
             </>
           ) : null}
+          <Button icon={<AppstoreAddOutlined />} onClick={() => navigate(ROUTES.templates)}>
+            Browse Templates
+          </Button>
           <Button icon={<UploadOutlined />} onClick={() => setImportModalOpen(true)}>Import Model</Button>
           <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate(ROUTES.workflowNew)}>
             New Workflow
@@ -212,8 +215,17 @@ export default function WorkflowList() {
           emptyText: (
             <Empty
               image={<img src={emptyWorkflows} alt="No workflows" className="empty-illustration" />}
-              description="No workflows yet. Create your first automation pipeline."
-            />
+              description="No workflows yet. Create your first automation pipeline or pick a pre-built blueprint."
+            >
+              <Space>
+                <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate(ROUTES.workflowNew)}>
+                  Create Blank
+                </Button>
+                <Button icon={<AppstoreAddOutlined />} onClick={() => navigate(ROUTES.templates)}>
+                  Browse Templates
+                </Button>
+              </Space>
+            </Empty>
           ),
         }}
         columns={[

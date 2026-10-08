@@ -97,8 +97,10 @@ export default function Invites() {
               >
                 <Select
                   options={[
-                    { label: "Workspace User", value: "ROLE_USER" },
-                    { label: "Workspace Admin", value: "ROLE_ADMIN" },
+                    { label: "Workspace Admin (Full Control)", value: "ROLE_ADMIN" },
+                    { label: "Workflow Editor (Build & Run)", value: "ROLE_EDITOR" },
+                    { label: "Workflow Viewer (Read-only)", value: "ROLE_VIEWER" },
+                    { label: "Workspace Member", value: "ROLE_USER" },
                   ]}
                 />
               </Form.Item>
@@ -120,11 +122,25 @@ export default function Invites() {
                 {
                   title: "Role",
                   dataIndex: "roleName",
-                  render: (value) => (
-                    <Tag color={value === "ROLE_ADMIN" ? "blue" : "default"}>
-                      {value === "ROLE_ADMIN" ? "Workspace Admin" : "Workspace User"}
-                    </Tag>
-                  ),
+                  render: (value) => {
+                    const color =
+                      value === "ROLE_ADMIN"
+                        ? "blue"
+                        : value === "ROLE_EDITOR"
+                        ? "purple"
+                        : value === "ROLE_VIEWER"
+                        ? "orange"
+                        : "default";
+                    const label =
+                      value === "ROLE_ADMIN"
+                        ? "Admin"
+                        : value === "ROLE_EDITOR"
+                        ? "Editor"
+                        : value === "ROLE_VIEWER"
+                        ? "Viewer"
+                        : "Member";
+                    return <Tag color={color}>{label}</Tag>;
+                  },
                 },
                 {
                   title: "Status",

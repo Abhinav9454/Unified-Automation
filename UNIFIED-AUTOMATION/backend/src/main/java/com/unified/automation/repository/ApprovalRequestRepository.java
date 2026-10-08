@@ -1,11 +1,11 @@
 package com.unified.automation.repository;
 
 import com.unified.automation.entity.ApprovalRequest;
-import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.mongodb.repository.MongoRepository;
 
 import java.util.List;
 
-public interface ApprovalRequestRepository extends JpaRepository<ApprovalRequest, Long> {
+public interface ApprovalRequestRepository extends MongoRepository<ApprovalRequest, Long> {
 
     List<ApprovalRequest> findByWorkflowOrganizationIdOrderByCreatedAtDesc(Long organizationId);
 }

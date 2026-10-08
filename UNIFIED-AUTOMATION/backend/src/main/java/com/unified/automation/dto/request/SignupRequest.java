@@ -11,6 +11,7 @@ public record SignupRequest(
         String firstName,
         String lastName,
         String organizationName,
-        String organizationSlug
+        String organizationSlug,
+        String inviteToken
 ) {
 }
