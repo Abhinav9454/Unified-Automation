@@ -8,8 +8,14 @@ services:
       SPRING_PROFILES_ACTIVE: mongo
       MONGODB_URI: ${MONGODB_URI:?Set MONGODB_URI to your MongoDB Atlas connection string}
       JWT_SECRET: ${JWT_SECRET:-change-this-development-secret-before-production}
+      JWT_ACCESS_TOKEN_EXPIRATION_MS: ${JWT_ACCESS_TOKEN_EXPIRATION_MS:-900000}
+      JWT_REFRESH_TOKEN_EXPIRATION_MS: ${JWT_REFRESH_TOKEN_EXPIRATION_MS:-604800000}
+      VAULT_ENCRYPTION_SECRET: ${VAULT_ENCRYPTION_SECRET:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      CORS_ALLOWED_ORIGINS: http://localhost:5173,http://localhost
+      APP_FRONTEND_URL: ${APP_FRONTEND_URL:-http://localhost:5173}
+      APP_BACKEND_URL: ${APP_BACKEND_URL:-http://localhost:8080}
+      WEBHOOK_PUBLIC_BASE_URL: ${WEBHOOK_PUBLIC_BASE_URL:-http://localhost:8080/api/hooks}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost}
     ports:
       - "8080:8080"
 
