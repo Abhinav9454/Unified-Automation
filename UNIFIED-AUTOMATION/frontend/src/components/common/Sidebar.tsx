@@ -12,8 +12,6 @@ import {
   KeyOutlined,
   LineChartOutlined,
   LogoutOutlined,
-  MenuFoldOutlined,
-  MenuUnfoldOutlined,
   ProfileOutlined,
   SearchOutlined,
   SettingOutlined,
@@ -28,13 +26,13 @@ import {
   UserOutlined,
 } from "@ant-design/icons";
 import { Avatar, Badge, Button, Dropdown, Grid, Layout, Menu, Space, Tag, Tooltip, Typography, type MenuProps } from "antd";
-import { useMemo } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import { useGetPendingCountsQuery } from "../../services/approvalService";
 import { useAppDispatch, useAppSelector } from "../../store/hooks";
 import { logout } from "../../store/slices/authSlice";
-import { setSidebarCollapsed, setTheme, toggleSidebar } from "../../store/slices/uiSlice";
+import { setSidebarCollapsed, setTheme } from "../../store/slices/uiSlice";
 import { ROUTES } from "../../utils/constants";
 
 const { Text } = Typography;
@@ -48,6 +46,12 @@ export function Sidebar() {
   const isDark = themeMode === "dark";
   const { isAdmin, user } = useAuth();
 
+  const [isHovered, setIsHovered] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [notifMenuOpen, setNotifMenuOpen] = useState(false);
+  const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isMouseInsideRef = useRef(false);
+
   // Polling every 10s for real-time live connection to user requests
   const { data: pendingData } = useGetPendingCountsQuery(undefined, {
     pollingInterval: 10000,
@@ -56,7 +60,47 @@ export function Sidebar() {
 
   const screens = Grid.useBreakpoint();
   const isMobile = !screens.md;
-  const effectiveCollapsed = isMobile ? collapsed : collapsed;
+
+  const handleMouseEnter = useCallback(() => {
+    if (isMobile) return;
+    isMouseInsideRef.current = true;
+    if (hoverTimeoutRef.current) {
+      clearTimeout(hoverTimeoutRef.current);
+      hoverTimeoutRef.current = null;
+    }
+    setIsHovered(true);
+  }, [isMobile]);
+
+  const handleMouseLeave = useCallback(() => {
+    if (isMobile) return;
+    isMouseInsideRef.current = false;
+    if (userMenuOpen || notifMenuOpen) return;
+    if (hoverTimeoutRef.current) {
+      clearTimeout(hoverTimeoutRef.current);
+    }
+    hoverTimeoutRef.current = setTimeout(() => {
+      if (!isMouseInsideRef.current) {
+        setIsHovered(false);
+      }
+    }, 150);
+  }, [isMobile, userMenuOpen, notifMenuOpen]);
+
+  const handleUserMenuOpenChange = useCallback((open: boolean) => {
+    setUserMenuOpen(open);
+    if (!open && !isMouseInsideRef.current) {
+      setIsHovered(false);
+    }
+  }, []);
+
+  const handleNotifMenuOpenChange = useCallback((open: boolean) => {
+    setNotifMenuOpen(open);
+    if (!open && !isMouseInsideRef.current) {
+      setIsHovered(false);
+    }
+  }, []);
+
+  const isExpandedOnHover = !isMobile && (isHovered || userMenuOpen || notifMenuOpen);
+  const effectiveCollapsed = isMobile ? collapsed : !isExpandedOnHover;
 
   const pendingCounts = pendingData?.data || { pendingApprovals: 0, pendingUsers: 0, totalPending: 0 };
   const hasPending = pendingCounts.totalPending > 0;
@@ -288,9 +332,11 @@ export function Sidebar() {
       onCollapse={(value) => dispatch(setSidebarCollapsed(value))}
       width={260}
       collapsedWidth={isMobile ? 0 : 72}
-      className={`app-sidebar ${isMobile ? "app-sidebar-mobile" : ""}`}
+      className={`app-sidebar ${!effectiveCollapsed ? "app-sidebar-expanded" : ""} ${isMobile ? "app-sidebar-mobile" : ""}`}
       theme="light"
       trigger={null}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
     >
       {/* Brand Header */}
       <div className="sidebar-brand-row">
@@ -311,18 +357,6 @@ export function Sidebar() {
             </div>
           )}
         </div>
-
-        {!effectiveCollapsed && !isMobile && (
-          <Tooltip title="Collapse sidebar">
-            <Button
-              type="text"
-              size="small"
-              icon={<MenuFoldOutlined style={{ color: "#94a3b8", fontSize: 16 }} />}
-              className="sidebar-collapse-btn"
-              onClick={() => dispatch(setSidebarCollapsed(true))}
-            />
-          </Tooltip>
-        )}
       </div>
 
       {/* Quick Search Button */}
@@ -377,7 +411,13 @@ export function Sidebar() {
       <div className="sidebar-footer-panel">
         {!effectiveCollapsed ? (
           <div className="sidebar-user-expanded">
-            <Dropdown menu={{ items: userMenuItems }} placement="topRight" trigger={["click"]}>
+            <Dropdown
+              menu={{ items: userMenuItems }}
+              placement="topRight"
+              trigger={["click"]}
+              open={userMenuOpen}
+              onOpenChange={handleUserMenuOpenChange}
+            >
               <div className="sidebar-user-info" role="button" tabIndex={0}>
                 <Avatar
                   src={user?.avatarUrl}
@@ -408,7 +448,13 @@ export function Sidebar() {
                 />
               </Tooltip>
 
-              <Dropdown menu={{ items: notificationItems }} placement="topRight" trigger={["click", "hover"]}>
+              <Dropdown
+                menu={{ items: notificationItems }}
+                placement="topRight"
+                trigger={["click", "hover"]}
+                open={notifMenuOpen}
+                onOpenChange={handleNotifMenuOpenChange}
+              >
                 <Button
                   type="text"
                   shape="circle"
@@ -444,7 +490,13 @@ export function Sidebar() {
         ) : (
           /* Collapsed View (72px) */
           <div className="sidebar-user-collapsed">
-            <Dropdown menu={{ items: notificationItems }} placement="topRight" trigger={["click", "hover"]}>
+            <Dropdown
+              menu={{ items: notificationItems }}
+              placement="topRight"
+              trigger={["click", "hover"]}
+              open={notifMenuOpen}
+              onOpenChange={handleNotifMenuOpenChange}
+            >
               <Button
                 type="text"
                 shape="circle"
@@ -462,7 +514,13 @@ export function Sidebar() {
               />
             </Dropdown>
 
-            <Dropdown menu={{ items: userMenuItems }} placement="topRight" trigger={["click"]}>
+            <Dropdown
+              menu={{ items: userMenuItems }}
+              placement="topRight"
+              trigger={["click"]}
+              open={userMenuOpen}
+              onOpenChange={handleUserMenuOpenChange}
+            >
               <Avatar
                 src={user?.avatarUrl}
                 icon={<UserOutlined />}
@@ -470,17 +528,6 @@ export function Sidebar() {
                 size={34}
               />
             </Dropdown>
-
-            <Tooltip title="Expand sidebar">
-              <Button
-                type="text"
-                shape="circle"
-                size="small"
-                icon={<MenuUnfoldOutlined style={{ color: "#94a3b8", fontSize: 16 }} />}
-                onClick={() => dispatch(setSidebarCollapsed(false))}
-                className="sidebar-collapsed-btn"
-              />
-            </Tooltip>
           </div>
         )}
       </div>
