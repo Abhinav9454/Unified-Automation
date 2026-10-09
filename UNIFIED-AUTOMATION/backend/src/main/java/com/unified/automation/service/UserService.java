@@ -6,6 +6,7 @@ import com.unified.automation.entity.Organization;
 import com.unified.automation.entity.Role;
 import com.unified.automation.entity.User;
 import com.unified.automation.exception.ResourceNotFoundException;
+import com.unified.automation.exception.UnauthorizedException;
 import com.unified.automation.repository.OrganizationRepository;
 import com.unified.automation.repository.RoleRepository;
 import com.unified.automation.repository.UserRepository;
@@ -26,15 +27,18 @@ public class UserService {
     private final RoleRepository roleRepository;
     private final OrganizationRepository organizationRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AuditLogService auditLogService;
 
     public UserService(UserRepository userRepository,
                        RoleRepository roleRepository,
                        OrganizationRepository organizationRepository,
-                       PasswordEncoder passwordEncoder) {
+                       PasswordEncoder passwordEncoder,
+                       AuditLogService auditLogService) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.organizationRepository = organizationRepository;
         this.passwordEncoder = passwordEncoder;
+        this.auditLogService = auditLogService;
     }
 
     public List<UserResponse> getAllUsers(String currentUsername) {
