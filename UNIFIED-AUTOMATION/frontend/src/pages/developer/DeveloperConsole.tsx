@@ -41,6 +41,7 @@ import {
 } from "antd";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { useAuth } from "../../hooks/useAuth";
 import { useWorkflowExecutionSocket } from "../../hooks/useWorkflowExecutionSocket";
 import {
   useGetWorkflowWebhookQuery,
@@ -134,6 +135,7 @@ interface SimulationHistoryItem {
 
 export default function DeveloperConsole() {
   const navigate = useNavigate();
+  const { isAdmin } = useAuth();
   const [searchParams] = useSearchParams();
   const initialWorkflowId = searchParams.get("workflowId") ? Number(searchParams.get("workflowId")) : undefined;
 
@@ -379,7 +381,7 @@ print("Response:", response.json())`;
             size="large"
             icon={<KeyOutlined />}
             style={{ borderRadius: 10, background: "#4f46e5" }}
-            onClick={() => navigate(ROUTES.adminApiKeys)}
+            onClick={() => navigate(isAdmin ? ROUTES.adminApiKeys : ROUTES.credentials)}
           >
             Manage API Keys
           </Button>

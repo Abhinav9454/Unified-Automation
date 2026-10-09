@@ -15,7 +15,12 @@ export function PrivateRoute({ roles }: PrivateRouteProps) {
     return <Navigate to={ROUTES.login} state={{ from: location }} replace />;
   }
 
-  if (roles?.length && !roles.some((role) => user?.roles.includes(role))) {
+  if (
+    roles?.length &&
+    !roles.some((role) =>
+      user?.roles?.some((r) => r === role || (role === "ROLE_ADMIN" && (r as string) === "ADMIN")),
+    )
+  ) {
     return <Navigate to={ROUTES.dashboard} replace />;
   }
 

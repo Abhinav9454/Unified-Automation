@@ -4,6 +4,7 @@ import {
   CheckCircleOutlined,
   CodeOutlined,
   CopyOutlined,
+  CreditCardOutlined,
   ApiOutlined,
   DashboardOutlined,
   FileTextOutlined,
@@ -54,6 +55,7 @@ const commands: Command[] = [
   { label: "Audit Logs", route: ROUTES.auditLogs, icon: <AuditOutlined /> },
   { label: "Invites", route: ROUTES.invites, icon: <TeamOutlined /> },
   { label: "Approvals", route: ROUTES.approvals, icon: <CheckCircleOutlined /> },
+  { label: "Billing & Plans", route: ROUTES.billing, icon: <CreditCardOutlined />, keywords: ["plan", "upgrade", "invoice", "quota"] },
   { label: "Profile", route: ROUTES.profile, icon: <UserOutlined /> },
   { label: "Admin Users", route: ROUTES.adminUsers, icon: <TeamOutlined /> },
   { label: "API Keys", route: ROUTES.adminApiKeys, icon: <KeyOutlined /> },
@@ -82,8 +84,13 @@ export function CommandPalette() {
         setOpen(true);
       }
     };
+    const onOpenCustom = () => setOpen(true);
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener("ua:open-command-palette", onOpenCustom);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("ua:open-command-palette", onOpenCustom);
+    };
   }, []);
 
   useEffect(() => {

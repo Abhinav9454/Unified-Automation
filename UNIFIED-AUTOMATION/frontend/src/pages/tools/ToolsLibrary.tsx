@@ -3,7 +3,7 @@ import { Button, Card, Col, Form, Input, message, Modal, Row, Select, Space, Tag
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
-import { TOOL_CATALOG } from "../../utils/constants";
+import { ROUTES, TOOL_CATALOG } from "../../utils/constants";
 import { useCreateToolMutation, useGetToolCatalogQuery } from "../../services/toolCatalogService";
 import type { CustomTool } from "../../types/tool";
 
@@ -77,14 +77,22 @@ export default function ToolsLibrary() {
           <Row gutter={[16, 16]}>
             {group.tools.map((tool) => (
               <Col xs={24} md={12} xl={8} key={tool.type}>
-                <Card className="template-card">
+                <Card
+                  className="template-card"
+                  hoverable
+                  onClick={() => navigate(ROUTES.workflowNew)}
+                  style={{ cursor: "pointer", display: "flex", flexDirection: "column" }}
+                >
                   <div className="template-icon">{iconByType[tool.type] ?? <ToolOutlined />}</div>
                   <Space wrap style={{ marginBottom: 8 }}>
                     <Tag color="green">{tool.type}</Tag>
                     <Tag>Native</Tag>
                   </Space>
                   <Typography.Title level={4}>{tool.title}</Typography.Title>
-                  <Typography.Paragraph>{tool.description}</Typography.Paragraph>
+                  <Typography.Paragraph style={{ flex: 1 }}>{tool.description}</Typography.Paragraph>
+                  <Button type="link" style={{ padding: 0, fontWeight: 600 }}>
+                    Use in Workflow →
+                  </Button>
                 </Card>
               </Col>
             ))}
@@ -101,14 +109,22 @@ export default function ToolsLibrary() {
               <Row gutter={[16, 16]}>
                 {group.tools.map((tool) => (
                   <Col xs={24} md={12} xl={8} key={tool.id}>
-                    <Card className="template-card">
+                    <Card
+                      className="template-card"
+                      hoverable
+                      onClick={() => navigate(ROUTES.workflowNew)}
+                      style={{ cursor: "pointer", display: "flex", flexDirection: "column" }}
+                    >
                       <div className="template-icon">{iconByType[tool.type] ?? <ToolOutlined />}</div>
                       <Space wrap style={{ marginBottom: 8 }}>
                         <Tag color="blue">{tool.type}</Tag>
                         <Tag>Custom</Tag>
                       </Space>
                       <Typography.Title level={4}>{tool.name}</Typography.Title>
-                      <Typography.Paragraph>{tool.description ?? "Custom tool definition created for your workspace."}</Typography.Paragraph>
+                      <Typography.Paragraph style={{ flex: 1 }}>{tool.description ?? "Custom tool definition created for your workspace."}</Typography.Paragraph>
+                      <Button type="link" style={{ padding: 0, fontWeight: 600 }}>
+                        Use in Workflow →
+                      </Button>
                     </Card>
                   </Col>
                 ))}

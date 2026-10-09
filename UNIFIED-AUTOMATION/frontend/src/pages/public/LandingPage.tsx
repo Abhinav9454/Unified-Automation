@@ -153,10 +153,31 @@ export default function LandingPage() {
               <section className="landing-preview-sidebar">
                 <div className="landing-preview-badge">UA</div>
                 <div className="landing-preview-nav">
-                  <span className="active">Dashboard</span>
-                  <span>Workflows</span>
-                  <span>Developer</span>
-                  <span>Reports</span>
+                  <span
+                    className="active"
+                    style={{ cursor: "pointer" }}
+                    onClick={() => navigate(isAuthenticated ? ROUTES.dashboard : ROUTES.login)}
+                  >
+                    Dashboard
+                  </span>
+                  <span
+                    style={{ cursor: "pointer" }}
+                    onClick={() => navigate(isAuthenticated ? ROUTES.workflows : ROUTES.login)}
+                  >
+                    Workflows
+                  </span>
+                  <span
+                    style={{ cursor: "pointer" }}
+                    onClick={() => navigate(isAuthenticated ? ROUTES.developer : ROUTES.login)}
+                  >
+                    Developer
+                  </span>
+                  <span
+                    style={{ cursor: "pointer" }}
+                    onClick={() => navigate(isAuthenticated ? ROUTES.reports : ROUTES.login)}
+                  >
+                    Reports
+                  </span>
                 </div>
               </section>
               <section className="landing-preview-main">

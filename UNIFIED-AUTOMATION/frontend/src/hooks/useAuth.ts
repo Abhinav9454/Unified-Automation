@@ -10,8 +10,8 @@ export function useAuth() {
       refreshToken: auth.refreshToken,
       user: auth.user,
       isAuthenticated: Boolean(auth.accessToken),
-      isAdmin: Boolean(auth.user?.roles.includes("ROLE_ADMIN")),
-      isSuperAdmin: Boolean(auth.user?.roles.includes("ROLE_ADMIN")),
+      isAdmin: Boolean(auth.user?.roles?.some((r) => r === "ROLE_ADMIN" || (r as string) === "ADMIN")),
+      isSuperAdmin: Boolean(auth.user?.roles?.some((r) => r === "ROLE_ADMIN" || (r as string) === "ADMIN")),
     }),
     [auth],
   );

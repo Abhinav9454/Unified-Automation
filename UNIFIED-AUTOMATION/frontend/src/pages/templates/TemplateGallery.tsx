@@ -971,7 +971,15 @@ export default function TemplateGallery() {
         <Row gutter={[20, 20]}>
           {filteredTemplates.map((template) => (
             <Col xs={24} md={12} xl={8} key={template.key}>
-              <Card className="template-card-modern" hoverable>
+              <Card
+                className="template-card-modern"
+                hoverable
+                style={{ cursor: "pointer" }}
+                onClick={(e) => {
+                  if ((e.target as HTMLElement).closest("button")) return;
+                  handleOpenPreview(template);
+                }}
+              >
                 <div className="template-card-header">
                   <div className="template-card-icon" style={{ background: template.color }}>
                     {template.icon}

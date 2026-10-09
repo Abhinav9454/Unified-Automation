@@ -11,6 +11,7 @@ import { Button, Card, Col, Progress, Row, Space, Statistic, Table, Tag, Typogra
 import { useNavigate } from "react-router-dom";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { PageSkeleton } from "../../components/common/PageSkeleton";
+import { useAuth } from "../../hooks/useAuth";
 import { useGetBackendHealthQuery } from "../../services/healthService";
 import { useGetReportSummaryQuery } from "../../services/reportService";
 import type { ExecutionLog } from "../../types/report";
@@ -19,6 +20,7 @@ import { formatDateTime, formatDuration } from "../../utils/formatters";
 
 export default function Dashboard() {
   const navigate = useNavigate();
+  const { isAdmin } = useAuth();
   const { data, isLoading } = useGetReportSummaryQuery();
   const { data: health, isFetching: checkingHealth, refetch: refetchHealth } = useGetBackendHealthQuery();
   const summary = data?.data;
@@ -52,7 +54,7 @@ export default function Dashboard() {
           <Button type="primary" size="large" icon={<PlusOutlined />} onClick={() => navigate(ROUTES.workflowNew)}>
             Build Workflow
           </Button>
-          <Button size="large" icon={<KeyOutlined />} onClick={() => navigate(ROUTES.adminApiKeys)}>
+          <Button size="large" icon={<KeyOutlined />} onClick={() => navigate(isAdmin ? ROUTES.adminApiKeys : ROUTES.credentials)}>
             Generate API Key
           </Button>
           <Button size="large" icon={<ApiOutlined />} onClick={() => window.open("/api/swagger-ui.html", "_blank")}>
@@ -62,7 +64,7 @@ export default function Dashboard() {
       </div>
       <Row gutter={[16, 16]}>
         <Col xs={24} sm={12} xl={6}>
-          <Card className="metric-card">
+          <Card className="metric-card" hoverable onClick={() => navigate(ROUTES.workflows)} style={{ cursor: "pointer" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <Statistic title="Total Workflows" value={workflowCount} />
               <div style={{ width: 44, height: 44, borderRadius: 12, background: "rgba(99, 102, 241, 0.12)", display: "grid", placeItems: "center" }}>
@@ -72,7 +74,7 @@ export default function Dashboard() {
           </Card>
         </Col>
         <Col xs={24} sm={12} xl={6}>
-          <Card className="metric-card">
+          <Card className="metric-card" hoverable onClick={() => navigate(ROUTES.workflows)} style={{ cursor: "pointer" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <Statistic title="Active Workflows" value={activeWorkflows} />
               <div style={{ width: 44, height: 44, borderRadius: 12, background: "rgba(16, 185, 129, 0.12)", display: "grid", placeItems: "center" }}>
@@ -82,7 +84,7 @@ export default function Dashboard() {
           </Card>
         </Col>
         <Col xs={24} sm={12} xl={6}>
-          <Card className="metric-card">
+          <Card className="metric-card" hoverable onClick={() => navigate(ROUTES.analytics)} style={{ cursor: "pointer" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <Statistic title="Success Rate" value={successRate} suffix="%" />
               <div style={{ width: 44, height: 44, borderRadius: 12, background: "rgba(6, 182, 212, 0.12)", display: "grid", placeItems: "center" }}>
@@ -92,7 +94,7 @@ export default function Dashboard() {
           </Card>
         </Col>
         <Col xs={24} sm={12} xl={6}>
-          <Card className="metric-card">
+          <Card className="metric-card" hoverable onClick={() => navigate(ROUTES.tasks)} style={{ cursor: "pointer" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <Statistic title="Automation Tasks" value={taskCount} />
               <div style={{ width: 44, height: 44, borderRadius: 12, background: "rgba(139, 92, 246, 0.12)", display: "grid", placeItems: "center" }}>
@@ -107,15 +109,15 @@ export default function Dashboard() {
           <Card className="ops-card" title="Launch Readiness">
             <Progress type="dashboard" percent={onboardingScore} strokeColor={{ "0%": "#f59e0b", "100%": "#14b8a6" }} />
             <div style={{ marginTop: 14 }}>
-              <div className="checklist-item">
+              <div className="checklist-item" onClick={() => navigate(ROUTES.workflowNew)} style={{ cursor: "pointer" }}>
                 <Space><CheckCircleOutlined style={{ color: workflowCount ? "#059669" : "#94a3b8" }} /> Create a workflow</Space>
                 <Tag color={workflowCount ? "green" : "default"}>{workflowCount ? "DONE" : "OPEN"}</Tag>
               </div>
-              <div className="checklist-item">
+              <div className="checklist-item" onClick={() => navigate(ROUTES.tasks)} style={{ cursor: "pointer" }}>
                 <Space><ThunderboltOutlined style={{ color: taskCount ? "#059669" : "#94a3b8" }} /> Add executable tasks</Space>
                 <Tag color={taskCount ? "green" : "default"}>{taskCount ? "DONE" : "OPEN"}</Tag>
               </div>
-              <div className="checklist-item">
+              <div className="checklist-item" onClick={() => navigate(ROUTES.workflows)} style={{ cursor: "pointer" }}>
                 <Space><ApiOutlined style={{ color: totalExecutions ? "#059669" : "#94a3b8" }} /> Run first execution</Space>
                 <Tag color={totalExecutions ? "green" : "default"}>{totalExecutions ? "DONE" : "OPEN"}</Tag>
               </div>
@@ -187,8 +189,24 @@ export default function Dashboard() {
               rowKey="id"
               dataSource={summary?.recentExecutions ?? []}
               pagination={false}
+              onRow={(record) => ({
+                onClick: () => {
+                  if (record.workflowId) {
+                    navigate(`/workflows/${record.workflowId}/logs`);
+                  }
+                },
+                style: { cursor: record.workflowId ? "pointer" : "default" },
+              })}
               columns={[
-                { title: "Workflow", dataIndex: "workflowName" },
+                {
+                  title: "Workflow",
+                  dataIndex: "workflowName",
+                  render: (name) => (
+                    <span style={{ color: "#4f46e5", fontWeight: 600 }}>
+                      {name || "Workflow"}
+                    </span>
+                  ),
+                },
                 { title: "Task", dataIndex: "taskName", render: (value) => value ?? "Workflow" },
                 {
                   title: "Status",

@@ -208,6 +208,12 @@ export function Sidebar() {
       label: "My Profile",
       onClick: () => navigate(ROUTES.profile),
     },
+    {
+      key: "billing",
+      icon: <CreditCardOutlined />,
+      label: "Billing & Plans",
+      onClick: () => navigate(ROUTES.billing),
+    },
     ...(isAdmin
       ? [
           {
@@ -257,6 +263,7 @@ export function Sidebar() {
               </Text>
             </div>
           ),
+          onClick: () => navigate(ROUTES.approvals),
         },
       ];
     }
@@ -275,6 +282,7 @@ export function Sidebar() {
               </Text>
             </div>
           ),
+          onClick: () => navigate(ROUTES.approvals),
         },
       ];
     }
@@ -339,6 +347,30 @@ export function Sidebar() {
     ];
   }, [hasPending, isAdmin, navigate, pendingCounts]);
 
+  const activeKey = useMemo(() => {
+    const p = location.pathname;
+    if (p === ROUTES.dashboard) return ROUTES.dashboard;
+    if (p === ROUTES.analytics) return ROUTES.analytics;
+    if (p === ROUTES.templates) return ROUTES.templates;
+    if (p === ROUTES.developer) return ROUTES.developer;
+    if (p === ROUTES.tools) return ROUTES.tools;
+    if (p.startsWith("/workflows")) return ROUTES.workflows;
+    if (p.startsWith("/tasks")) return ROUTES.tasks;
+    if (p.startsWith("/reports")) return ROUTES.reports;
+    if (p.startsWith("/credentials")) return ROUTES.credentials;
+    if (p.startsWith("/audit-logs")) return ROUTES.auditLogs;
+    if (p.startsWith("/invites")) return ROUTES.invites;
+    if (p.startsWith("/approvals")) return ROUTES.approvals;
+    if (p.startsWith("/billing")) return ROUTES.billing;
+    if (p.startsWith("/profile")) return ROUTES.profile;
+    if (p.startsWith("/admin/users")) return ROUTES.adminUsers;
+    if (p.startsWith("/admin/api-keys")) return ROUTES.adminApiKeys;
+    if (p.startsWith("/admin/roles")) return ROUTES.adminRoles;
+    if (p.startsWith("/admin/organizations")) return ROUTES.adminOrganizations;
+    if (p.startsWith("/admin/settings")) return ROUTES.adminSettings;
+    return p;
+  }, [location.pathname]);
+
   return (
     <Layout.Sider
       collapsible
@@ -377,7 +409,10 @@ export function Sidebar() {
       <div className="sidebar-search-container">
         <div
           className="sidebar-search-btn"
-          onClick={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true }))}
+          onClick={() => {
+            window.dispatchEvent(new CustomEvent("ua:open-command-palette"));
+            window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true }));
+          }}
           role="button"
           tabIndex={0}
           title="Search commands and workflows (Ctrl K)"
@@ -395,7 +430,7 @@ export function Sidebar() {
       {/* Main Navigation Menu */}
       <Menu
         mode="inline"
-        selectedKeys={[location.pathname]}
+        selectedKeys={[activeKey]}
         items={items}
         onClick={(event) => {
           navigate(event.key);
