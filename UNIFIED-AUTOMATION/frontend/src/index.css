@@ -665,17 +665,15 @@ body[data-theme="dark"] .landing-shell {
    Day Mode (Light): Crisp High-Contrast BLACK text on clean light surfaces
    ========================================================================== */
 body:not([data-theme="dark"]) {
-  color: #000000 !important;
+  color: #000000;
 }
 
-body:not([data-theme="dark"]) h1,
-body:not([data-theme="dark"]) h2,
-body:not([data-theme="dark"]) h3,
-body:not([data-theme="dark"]) h4,
-body:not([data-theme="dark"]) h5,
-body:not([data-theme="dark"]) h6,
-body:not([data-theme="dark"]) .ant-typography,
-body:not([data-theme="dark"]) .ant-typography strong,
+body:not([data-theme="dark"]) h1:not(.ant-btn *),
+body:not([data-theme="dark"]) h2:not(.ant-btn *),
+body:not([data-theme="dark"]) h3:not(.ant-btn *),
+body:not([data-theme="dark"]) h4:not(.ant-btn *),
+body:not([data-theme="dark"]) h5:not(.ant-btn *),
+body:not([data-theme="dark"]) h6:not(.ant-btn *),
 body:not([data-theme="dark"]) .ant-card-head-title,
 body:not([data-theme="dark"]) .ant-statistic-content,
 body:not([data-theme="dark"]) .ant-statistic-content-value,
@@ -683,7 +681,6 @@ body:not([data-theme="dark"]) .ant-table-tbody > tr > td,
 body:not([data-theme="dark"]) .ant-descriptions-item-content,
 body:not([data-theme="dark"]) .ant-modal-title,
 body:not([data-theme="dark"]) .ant-drawer-title,
-body:not([data-theme="dark"]) .ant-card,
 body:not([data-theme="dark"]) .ant-table,
 body:not([data-theme="dark"]) .ant-form,
 body:not([data-theme="dark"]) .ant-descriptions {
@@ -691,7 +688,6 @@ body:not([data-theme="dark"]) .ant-descriptions {
 }
 
 body:not([data-theme="dark"]) .ant-typography-secondary,
-body:not([data-theme="dark"]) .ant-typography.ant-typography-secondary,
 body:not([data-theme="dark"]) .ant-statistic-title,
 body:not([data-theme="dark"]) .ant-form-item-label > label,
 body:not([data-theme="dark"]) .ant-table-thead > tr > th,
@@ -700,6 +696,13 @@ body:not([data-theme="dark"]) .ant-breadcrumb,
 body:not([data-theme="dark"]) .ant-breadcrumb a {
   color: #1e293b !important;
   font-weight: 600;
+}
+
+/* Ensure primary buttons always display white text */
+.ant-btn-primary,
+.ant-btn-primary > span,
+.ant-btn-primary .ant-typography {
+  color: #ffffff !important;
 }
 
 /* ==========================================================================
@@ -733,7 +736,6 @@ body[data-theme="dark"] .ant-descriptions {
 }
 
 body[data-theme="dark"] .ant-typography-secondary,
-body[data-theme="dark"] .ant-typography.ant-typography-secondary,
 body[data-theme="dark"] .ant-statistic-title,
 body[data-theme="dark"] .ant-form-item-label > label,
 body[data-theme="dark"] .ant-table-thead > tr > th,
@@ -2099,49 +2101,79 @@ body[data-theme="dark"] .auth-card .ant-typography-secondary {
   position: relative;
   overflow: hidden;
   padding: 32px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 24px;
-  background:
-    linear-gradient(135deg, #1e1b4b 0%, #312e81 45%, #4338ca 100%),
-    radial-gradient(circle at 82% 14%, rgba(6, 182, 212, 0.35), transparent 28%);
-  box-shadow: 0 24px 60px -10px rgba(79, 70, 229, 0.35);
-  color: #ffffff;
   margin-bottom: 24px;
 }
 
-body[data-theme="dark"] .saas-hero {
-  background:
-    linear-gradient(135deg, #090d16 0%, #171f38 50%, #1e1b4b 100%),
-    radial-gradient(circle at 82% 14%, rgba(6, 182, 212, 0.25), transparent 28%);
-  border: 1px solid rgba(99, 102, 241, 0.3);
-  box-shadow: 0 24px 70px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(99, 102, 241, 0.2);
+/* Day Mode (Light): Clean White Saas Hero with Black Typography */
+body:not([data-theme="dark"]) .saas-hero {
+  border: 1px solid #e2e8f0 !important;
+  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 50%, #eef2ff 100%) !important;
+  box-shadow: 0 10px 30px -10px rgba(99, 102, 241, 0.08) !important;
+  color: #000000 !important;
 }
 
-.saas-hero .ant-typography,
-.saas-hero .ant-typography-secondary {
-  color: #ffffff !important;
+body:not([data-theme="dark"]) .saas-hero-title,
+body:not([data-theme="dark"]) .saas-hero .ant-typography {
+  color: #000000 !important;
 }
 
-.saas-hero .ant-btn-default {
-  color: #0f172a;
-  border-color: rgba(255, 255, 255, 0.85);
-  background: rgba(255, 255, 255, 0.95);
+body:not([data-theme="dark"]) .saas-hero-copy,
+body:not([data-theme="dark"]) .saas-hero .ant-typography-secondary {
+  color: #1e293b !important;
+}
+
+body:not([data-theme="dark"]) .saas-kicker {
+  color: #4f46e5 !important;
+}
+
+body:not([data-theme="dark"]) .saas-hero .ant-btn-default {
+  color: #000000 !important;
+  border-color: #cbd5e1 !important;
+  background: #ffffff !important;
   font-weight: 600;
 }
 
-.saas-hero::after {
-  content: "";
-  position: absolute;
-  inset: auto -60px -120px auto;
-  width: 280px;
-  height: 280px;
-  border-radius: 999px;
-  background: rgba(99, 102, 241, 0.25);
-  filter: blur(20px);
+body:not([data-theme="dark"]) .saas-hero .ant-btn-default:hover {
+  color: #4f46e5 !important;
+  border-color: #4f46e5 !important;
+}
+
+/* Night Mode (Dark): Pitch Black Saas Hero with White Typography */
+body[data-theme="dark"] .saas-hero {
+  background: #050811 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 24px 70px -12px rgba(0, 0, 0, 0.8) !important;
+  color: #ffffff !important;
+}
+
+body[data-theme="dark"] .saas-hero-title,
+body[data-theme="dark"] .saas-hero .ant-typography {
+  color: #ffffff !important;
+}
+
+body[data-theme="dark"] .saas-hero-copy,
+body[data-theme="dark"] .saas-hero .ant-typography-secondary {
+  color: #e2e8f0 !important;
+}
+
+body[data-theme="dark"] .saas-kicker {
+  color: #818cf8 !important;
+}
+
+body[data-theme="dark"] .saas-hero .ant-btn-default {
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  font-weight: 600;
+}
+
+body[data-theme="dark"] .saas-hero .ant-btn-default:hover {
+  border-color: #818cf8 !important;
+  color: #818cf8 !important;
 }
 
 .saas-kicker {
-  color: #a5b4fc;
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.14em;
@@ -2149,14 +2181,12 @@ body[data-theme="dark"] .saas-hero {
 }
 
 .saas-hero-title {
-  color: #ffffff !important;
   margin: 6px 0 8px !important;
   font-weight: 800 !important;
 }
 
 .saas-hero-copy {
   max-width: 680px;
-  color: rgba(255, 255, 255, 0.82);
 }
 
 .saas-hero-actions {
@@ -3043,12 +3073,10 @@ body[data-theme="dark"] .template-card .ant-typography {
 .template-hero {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(135deg, #090d16 0%, #0f172a 45%, #1e1b4b 100%);
   border-radius: 20px;
   padding: 40px 36px;
   margin-bottom: 28px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.35);
+  transition: background 0.3s ease, border-color 0.3s ease;
 }
 
 .template-hero-badge {
@@ -3056,10 +3084,7 @@ body[data-theme="dark"] .template-card .ant-typography {
   align-items: center;
   gap: 6px;
   padding: 5px 14px;
-  background: rgba(99, 102, 241, 0.15);
-  border: 1px solid rgba(129, 140, 248, 0.3);
   border-radius: 9999px;
-  color: #a5b4fc;
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.05em;
@@ -3068,7 +3093,6 @@ body[data-theme="dark"] .template-card .ant-typography {
 }
 
 .template-hero-title {
-  color: #ffffff !important;
   font-size: 2.25rem !important;
   font-weight: 800 !important;
   line-height: 1.2 !important;
@@ -3077,28 +3101,114 @@ body[data-theme="dark"] .template-card .ant-typography {
 }
 
 .template-hero-subtitle {
-  color: #94a3b8 !important;
   font-size: 15px !important;
   max-width: 650px;
   line-height: 1.6 !important;
   margin-bottom: 24px !important;
 }
 
+/* Day Mode (Light): Clean Crisp White Surface with Black Text */
+body:not([data-theme="dark"]) .template-hero {
+  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 50%, #eef2ff 100%) !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 10px 30px -10px rgba(99, 102, 241, 0.08) !important;
+  color: #000000 !important;
+}
+
+body:not([data-theme="dark"]) .template-hero-badge {
+  background: rgba(99, 102, 241, 0.08) !important;
+  border: 1px solid rgba(99, 102, 241, 0.25) !important;
+  color: #4f46e5 !important;
+}
+
+body:not([data-theme="dark"]) .template-hero-title,
+body:not([data-theme="dark"]) .template-hero .ant-typography {
+  color: #000000 !important;
+}
+
+body:not([data-theme="dark"]) .template-hero-subtitle,
+body:not([data-theme="dark"]) .template-hero .ant-typography-secondary {
+  color: #1e293b !important;
+}
+
+body:not([data-theme="dark"]) .template-hero-secondary-btn {
+  color: #000000 !important;
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  font-weight: 600;
+}
+
+body:not([data-theme="dark"]) .template-hero-secondary-btn:hover {
+  color: #4f46e5 !important;
+  border-color: #4f46e5 !important;
+}
+
+/* Night Mode (Dark): Deep Pitch Black Surface with Pure White Text */
+body[data-theme="dark"] .template-hero {
+  background: #050811 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 20px 50px -15px rgba(0, 0, 0, 0.8) !important;
+  color: #ffffff !important;
+}
+
+body[data-theme="dark"] .template-hero-badge {
+  background: rgba(99, 102, 241, 0.2) !important;
+  border: 1px solid rgba(129, 140, 248, 0.3) !important;
+  color: #a5b4fc !important;
+}
+
+body[data-theme="dark"] .template-hero-title,
+body[data-theme="dark"] .template-hero .ant-typography {
+  color: #ffffff !important;
+}
+
+body[data-theme="dark"] .template-hero-subtitle,
+body[data-theme="dark"] .template-hero .ant-typography-secondary {
+  color: #e2e8f0 !important;
+}
+
+body[data-theme="dark"] .template-hero-secondary-btn {
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+  font-weight: 600;
+}
+
+body[data-theme="dark"] .template-hero-secondary-btn:hover {
+  border-color: #818cf8 !important;
+  color: #818cf8 !important;
+}
+
 .template-card-modern {
   border-radius: 16px !important;
-  border: 1px solid #e2e8f0 !important;
-  background: #ffffff !important;
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
   display: flex !important;
   flex-direction: column !important;
   height: 100% !important;
+}
+
+body:not([data-theme="dark"]) .template-card-modern {
+  border: 1px solid #e2e8f0 !important;
+  background: #ffffff !important;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
 }
 
-.template-card-modern:hover {
+body:not([data-theme="dark"]) .template-card-modern:hover {
   transform: translateY(-4px);
   border-color: #6366f1 !important;
   box-shadow: 0 16px 32px -10px rgba(99, 102, 241, 0.18) !important;
+}
+
+body[data-theme="dark"] .template-card-modern {
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  background: #050811 !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4) !important;
+}
+
+body[data-theme="dark"] .template-card-modern:hover {
+  transform: translateY(-4px);
+  border-color: #818cf8 !important;
+  box-shadow: 0 16px 32px -10px rgba(99, 102, 241, 0.25) !important;
 }
 
 .template-card-modern .ant-card-body {
@@ -3130,17 +3240,31 @@ body[data-theme="dark"] .template-card .ant-typography {
 .template-card-title {
   font-size: 17px !important;
   font-weight: 700 !important;
-  color: #0f172a !important;
   margin-bottom: 8px !important;
   line-height: 1.3 !important;
 }
 
+body:not([data-theme="dark"]) .template-card-title {
+  color: #000000 !important;
+}
+
+body[data-theme="dark"] .template-card-title {
+  color: #ffffff !important;
+}
+
 .template-card-desc {
-  color: #64748b !important;
   font-size: 13.5px !important;
   line-height: 1.55 !important;
   margin-bottom: 16px !important;
   flex-grow: 1;
+}
+
+body:not([data-theme="dark"]) .template-card-desc {
+  color: #334155 !important;
+}
+
+body[data-theme="dark"] .template-card-desc {
+  color: #94a3b8 !important;
 }
 
 .template-pipeline-badge-list {
@@ -3149,10 +3273,18 @@ body[data-theme="dark"] .template-card .ant-typography {
   gap: 6px;
   flex-wrap: wrap;
   padding: 10px 12px;
-  background: #f8fafc;
   border-radius: 10px;
-  border: 1px solid #edf2f7;
   margin-bottom: 18px;
+}
+
+body:not([data-theme="dark"]) .template-pipeline-badge-list {
+  background: #f8fafc;
+  border: 1px solid #edf2f7;
+}
+
+body[data-theme="dark"] .template-pipeline-badge-list {
+  background: #0b1120;
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .template-step-arrow {
@@ -3166,14 +3298,38 @@ body[data-theme="dark"] .template-card .ant-typography {
   gap: 14px;
   padding: 14px 16px;
   border-radius: 12px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
   margin-bottom: 12px;
   transition: background 0.2s;
 }
 
-.template-pipeline-step-item:hover {
+body:not([data-theme="dark"]) .template-pipeline-step-item {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+body:not([data-theme="dark"]) .template-pipeline-step-item:hover {
   background: #f1f5f9;
+}
+
+body[data-theme="dark"] .template-pipeline-step-item {
+  background: #0b1120;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+body[data-theme="dark"] .template-pipeline-step-item:hover {
+  background: #111827;
+}
+
+body:not([data-theme="dark"]) .template-time-tag {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+  border: none !important;
+}
+
+body[data-theme="dark"] .template-time-tag {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #cbd5e1 !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
 }
 
 .template-pipeline-step-num {

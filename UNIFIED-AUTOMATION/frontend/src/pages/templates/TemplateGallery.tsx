@@ -899,7 +899,8 @@ export default function TemplateGallery() {
           <Button
             size="large"
             icon={<PlayCircleOutlined />}
-            style={{ borderRadius: 10, borderColor: "rgba(255,255,255,0.2)", color: "#ffffff", background: "rgba(255,255,255,0.06)" }}
+            className="template-hero-secondary-btn"
+            style={{ borderRadius: 10 }}
             onClick={() => navigate(ROUTES.workflows)}
           >
             My Workflows
@@ -988,7 +989,7 @@ export default function TemplateGallery() {
                     >
                       {template.difficulty}
                     </Tag>
-                    <Tag style={{ borderRadius: 12, margin: 0, background: "#f1f5f9", border: "none" }}>
+                    <Tag className="template-time-tag" style={{ borderRadius: 12, margin: 0 }}>
                       ~{template.estimatedMinutes}m setup
                     </Tag>
                   </Space>

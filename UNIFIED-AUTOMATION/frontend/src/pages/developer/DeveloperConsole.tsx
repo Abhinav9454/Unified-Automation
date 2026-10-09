@@ -362,8 +362,8 @@ print("Response:", response.json())`;
   return (
     <div>
       {/* Header Banner */}
-      <div className="template-hero" style={{ background: "linear-gradient(135deg, #090d16 0%, #111827 50%, #1e1b4b 100%)" }}>
-        <div className="template-hero-badge" style={{ background: "rgba(14, 165, 233, 0.15)", borderColor: "rgba(56, 189, 248, 0.3)", color: "#38bdf8" }}>
+      <div className="template-hero">
+        <div className="template-hero-badge">
           <ThunderboltOutlined /> Developer Gateway & Webhook Studio
         </div>
         <Typography.Title level={1} className="template-hero-title">
@@ -386,7 +386,8 @@ print("Response:", response.json())`;
           <Button
             size="large"
             icon={<ApiOutlined />}
-            style={{ borderRadius: 10, borderColor: "rgba(255,255,255,0.2)", color: "#ffffff", background: "rgba(255,255,255,0.06)" }}
+            className="template-hero-secondary-btn"
+            style={{ borderRadius: 10 }}
             onClick={() => window.open("/api/swagger-ui.html", "_blank")}
           >
             Swagger OpenAPI Docs
