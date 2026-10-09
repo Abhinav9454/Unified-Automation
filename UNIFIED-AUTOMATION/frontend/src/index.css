@@ -815,6 +815,105 @@ body[data-theme="dark"] .app-main {
   }
 }
 
+/* Sleek Top Navigation History Bar */
+.app-history-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 24px;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  transition: background 200ms ease, border-color 200ms ease;
+}
+
+body:not([data-theme="dark"]) .app-history-bar {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid #e2e8f0;
+}
+
+body[data-theme="dark"] .app-history-bar {
+  background: rgba(0, 0, 0, 0.95);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.app-history-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.app-history-arrows {
+  display: flex;
+  align-items: center;
+}
+
+.history-nav-btn {
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 7px !important;
+  transition: all 120ms cubic-bezier(0.2, 0.8, 0.2, 1) !important;
+}
+
+body:not([data-theme="dark"]) .history-nav-btn {
+  color: #334155 !important;
+  background: #f1f5f9 !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
+body:not([data-theme="dark"]) .history-nav-btn:hover {
+  background: #e2e8f0 !important;
+  color: #0f172a !important;
+  border-color: #94a3b8 !important;
+}
+
+body[data-theme="dark"] .history-nav-btn {
+  color: #f1f5f9 !important;
+  background: #18181b !important;
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+}
+
+body[data-theme="dark"] .history-nav-btn:hover {
+  background: #27272a !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.3) !important;
+}
+
+.app-history-divider {
+  width: 1px;
+  height: 15px;
+  margin: 0 8px;
+}
+
+body:not([data-theme="dark"]) .app-history-divider {
+  background: #cbd5e1;
+}
+
+body[data-theme="dark"] .app-history-divider {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.app-history-breadcrumb {
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em;
+}
+
+body:not([data-theme="dark"]) .app-history-breadcrumb {
+  color: #0f172a !important;
+}
+
+body[data-theme="dark"] .app-history-breadcrumb {
+  color: #ffffff !important;
+}
+
+
 .app-sidebar {
   position: fixed !important;
   top: 0;

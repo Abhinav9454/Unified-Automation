@@ -1,4 +1,4 @@
-import { CopyOutlined, DownOutlined, ThunderboltOutlined } from "@ant-design/icons";
+import { ArrowLeftOutlined, CopyOutlined, DownOutlined, ThunderboltOutlined } from "@ant-design/icons";
 import { App, Button, Card, Descriptions, Dropdown, Modal, Space, Table, Tag, Typography } from "antd";
 import type { MenuProps } from "antd";
 import { useState } from "react";
@@ -10,6 +10,7 @@ import { useDuplicateWorkflowMutation, useExecuteWorkflowMutation, useGetWorkflo
 import type { ExecutionLog } from "../../types/report";
 import type { Task } from "../../types/task";
 import type { WorkflowExecutionResult, WorkflowStatus } from "../../types/workflow";
+import { ROUTES } from "../../utils/constants";
 import { formatDateTime, formatDuration } from "../../utils/formatters";
 
 export default function WorkflowDetail() {
@@ -90,7 +91,8 @@ export default function WorkflowDetail() {
     <div>
       <div className="page-title-row">
         <Typography.Title level={2}>{workflow?.name}</Typography.Title>
-        <Space>
+        <Space wrap>
+          <Button icon={<ArrowLeftOutlined />} onClick={() => navigate(ROUTES.workflows)}>Workflows</Button>
           <Dropdown menu={{ items: statusMenu }} trigger={["click"]}>
             <Button loading={updatingStatus}>Change Status <DownOutlined /></Button>
           </Dropdown>

@@ -4,6 +4,7 @@ import { Provider } from "react-redux";
 import { BrowserRouter } from "react-router-dom";
 import { ErrorBoundary } from "./components/common/ErrorBoundary";
 import { Loader } from "./components/common/Loader";
+import { ScrollToTop } from "./components/common/ScrollToTop";
 import { AppRoutes } from "./routes/AppRoutes";
 import { useLazyGetMeQuery } from "./services/authService";
 import { store } from "./store";
@@ -83,6 +84,7 @@ function ThemedApp() {
       <AntApp>
         <ErrorBoundary>
           <BrowserRouter>
+            <ScrollToTop />
             <ThemeSync />
             <Bootstrapper />
           </BrowserRouter>

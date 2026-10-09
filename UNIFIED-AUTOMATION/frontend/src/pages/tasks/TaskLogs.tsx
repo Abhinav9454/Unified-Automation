@@ -1,13 +1,15 @@
-import { ClearOutlined, ReloadOutlined, SearchOutlined } from "@ant-design/icons";
+import { ArrowLeftOutlined, ClearOutlined, ReloadOutlined, SearchOutlined } from "@ant-design/icons";
 import { Button, Card, Col, Input, Row, Select, Space, Statistic, Table, Tag, Typography } from "antd";
 import { useMemo, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { PageSkeleton } from "../../components/common/PageSkeleton";
 import { useGetExecutionLogsQuery } from "../../services/taskService";
 import type { ExecutionLog } from "../../types/report";
+import { ROUTES } from "../../utils/constants";
 import { formatDateTime, formatDuration } from "../../utils/formatters";
 
 export default function TaskLogs() {
+  const navigate = useNavigate();
   const { workflowId } = useParams();
   const { data, isFetching, refetch } = useGetExecutionLogsQuery(Number(workflowId));
   const [statusFilter, setStatusFilter] = useState<ExecutionLog["status"] | "ALL">("ALL");
@@ -46,6 +48,7 @@ export default function TaskLogs() {
           <Typography.Text type="secondary">Search workflow/task activity, filter failures, and inspect payloads.</Typography.Text>
         </div>
         <Space>
+          <Button icon={<ArrowLeftOutlined />} onClick={() => navigate(ROUTES.workflows)}>Workflows</Button>
           <Button icon={<ClearOutlined />} onClick={() => { setQuery(""); setStatusFilter("ALL"); }}>Clear</Button>
           <Button icon={<ReloadOutlined />} loading={isFetching} onClick={() => refetch()}>Refresh</Button>
         </Space>

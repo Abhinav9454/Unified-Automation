@@ -1,3 +1,4 @@
+import { ArrowLeftOutlined } from "@ant-design/icons";
 import { App, Button, Card, Form, Input, InputNumber, Select, Space, Typography } from "antd";
 import { useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -45,7 +46,7 @@ export default function TaskDetail() {
           <Typography.Text type="secondary">{task?.workflowName}</Typography.Text>
         </div>
         <Space>
-          <Button onClick={() => navigate(task ? `/workflows/${task.workflowId}` : "/tasks")}>Back to Workflow</Button>
+          <Button icon={<ArrowLeftOutlined />} onClick={() => navigate(task ? `/workflows/${task.workflowId}` : "/tasks")}>Back to Workflow</Button>
           <Button
             danger
             loading={deleting}

@@ -23,6 +23,7 @@ import {
   UploadOutlined,
   SearchOutlined,
   AlignCenterOutlined,
+  ArrowLeftOutlined,
 } from "@ant-design/icons";
 import { Formik } from "formik";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -52,7 +53,7 @@ import {
 } from "../../services/workflowService";
 import { useGetToolCatalogQuery } from "../../services/toolCatalogService";
 import type { WorkflowFormValues, WorkflowNodeData, WorkflowStatus, WorkflowTestNodeResult } from "../../types/workflow";
-import { TOOL_CATALOG } from "../../utils/constants";
+import { ROUTES, TOOL_CATALOG } from "../../utils/constants";
 import { workflowSchema } from "../../utils/validators";
 
 const initialNodes: Node<WorkflowNodeData>[] = [
@@ -862,10 +863,15 @@ export default function WorkflowDesigner() {
 
   return (
     <div>
-      <div className="page-title-row">
-        <Space direction="vertical" size={4}>
-          <Typography.Title level={2}>{workflowId ? "Edit Workflow" : "Workflow Designer"}</Typography.Title>
+      <div className="page-title-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+        <Space direction="vertical" size={2}>
+          <Typography.Title level={2} style={{ marginBottom: 0 }}>{workflowId ? "Edit Workflow" : "Workflow Designer"}</Typography.Title>
           {workflowId ? <Typography.Text type="secondary">Auto-save: {autosaveStatus}</Typography.Text> : null}
+        </Space>
+        <Space>
+          <Button icon={<ArrowLeftOutlined />} onClick={() => navigate(ROUTES.workflows)}>
+            Back to Workflows
+          </Button>
         </Space>
       </div>
       <Formik

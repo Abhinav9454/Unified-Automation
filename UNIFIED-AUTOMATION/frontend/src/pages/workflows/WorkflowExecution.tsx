@@ -1,5 +1,6 @@
 import {
   ApiOutlined,
+  ArrowLeftOutlined,
   BugOutlined,
   CaretRightOutlined,
   CheckCircleOutlined,
@@ -68,6 +69,7 @@ import { useExecuteWorkflowMutation, useGetWorkflowQuery } from "../../services/
 import type { ExecutionLog } from "../../types/report";
 import type { Task } from "../../types/task";
 import type { WorkflowExecutionEvent, WorkflowExecutionResult } from "../../types/workflow";
+import { ROUTES } from "../../utils/constants";
 import { formatDateTime, formatDuration } from "../../utils/formatters";
 
 type ExecutionStatus = WorkflowExecutionEvent["status"] | ExecutionLog["status"] | "PENDING";
@@ -506,6 +508,9 @@ export default function WorkflowExecution() {
               options={executionRuns.map((run) => ({ label: run.label, value: run.id }))}
             />
           )}
+          <Button icon={<ArrowLeftOutlined />} onClick={() => navigate(ROUTES.workflows)}>
+            Workflows
+          </Button>
           <Button icon={<BugOutlined />} onClick={() => setDebugModalOpen(true)}>
             Debug Custom Payload
           </Button>

@@ -1,10 +1,13 @@
-import { CalendarOutlined, ClockCircleOutlined, FileTextOutlined } from "@ant-design/icons";
+import { ArrowLeftOutlined, CalendarOutlined, ClockCircleOutlined, FileTextOutlined } from "@ant-design/icons";
 import { Button, Card, Col, List, Row, Space, Statistic, Tag, Typography } from "antd";
+import { useNavigate } from "react-router-dom";
 import { PageSkeleton } from "../../components/common/PageSkeleton";
 import { useGetReportSummaryQuery } from "../../services/reportService";
+import { ROUTES } from "../../utils/constants";
 import { formatDateTime } from "../../utils/formatters";
 
 export default function ScheduledReports() {
+  const navigate = useNavigate();
   const { data, isFetching, refetch } = useGetReportSummaryQuery();
   const summary = data?.data;
 
@@ -45,7 +48,10 @@ export default function ScheduledReports() {
             Prebuilt SaaS reports for admins, operations, and compliance. Delivery becomes active when SMTP is configured in Settings.
           </Typography.Text>
         </div>
-        <Button onClick={() => refetch()} loading={isFetching}>Refresh Metrics</Button>
+        <Space>
+          <Button icon={<ArrowLeftOutlined />} onClick={() => navigate(ROUTES.reports)}>Report Builder</Button>
+          <Button onClick={() => refetch()} loading={isFetching}>Refresh Metrics</Button>
+        </Space>
       </div>
 
       <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
