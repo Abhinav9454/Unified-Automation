@@ -2,15 +2,19 @@ import {
   BellOutlined,
   BulbFilled,
   BulbOutlined,
+  CheckCircleOutlined,
   LogoutOutlined,
   SearchOutlined,
   SettingOutlined,
+  ThunderboltOutlined,
+  UserAddOutlined,
   UserOutlined,
 } from "@ant-design/icons";
 import { Avatar, Badge, Button, Dropdown, Input, Layout, Space, Tag, Tooltip, Typography, type MenuProps } from "antd";
 import { useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
+import { useGetPendingCountsQuery } from "../../services/approvalService";
 import { useAppDispatch, useAppSelector } from "../../store/hooks";
 import { logout } from "../../store/slices/authSlice";
 import { setTheme } from "../../store/slices/uiSlice";
@@ -23,6 +27,15 @@ export function Header() {
   const { user, isAdmin } = useAuth();
   const themeMode = useAppSelector((state) => state.ui.theme);
   const isDark = themeMode === "dark";
+
+  // Polling every 10 seconds for real-time connection to user requests
+  const { data: pendingData } = useGetPendingCountsQuery(undefined, {
+    pollingInterval: 10000,
+    skip: !user,
+  });
+
+  const pendingCounts = pendingData?.data || { pendingApprovals: 0, pendingUsers: 0, totalPending: 0 };
+  const hasPending = pendingCounts.totalPending > 0;
 
   const pageTitle = useMemo(() => {
     const segment = location.pathname.split("/").filter(Boolean).pop();
@@ -59,6 +72,11 @@ export function Header() {
     ...(isAdmin
       ? [
           {
+            key: "approvals",
+            icon: <CheckCircleOutlined />,
+            label: `Review Queue ${hasPending ? `(${pendingCounts.totalPending})` : ""}`,
+          },
+          {
             key: "settings",
             icon: <SettingOutlined />,
             label: "System Settings",
@@ -74,21 +92,91 @@ export function Header() {
     },
   ];
 
-  const notificationItems: MenuProps["items"] = [
-    {
-      key: "status-ok",
+  const notificationItems: MenuProps["items"] = useMemo(() => {
+    if (!isAdmin) {
+      return [
+        {
+          key: "status-ok",
+          label: (
+            <div style={{ padding: "4px 8px" }}>
+              <Typography.Text strong style={{ display: "block", color: "#10b981" }}>
+                ● All Systems Operational
+              </Typography.Text>
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                Workflows and automations active.
+              </Typography.Text>
+            </div>
+          ),
+        },
+      ];
+    }
+
+    if (!hasPending) {
+      return [
+        {
+          key: "no-pending",
+          label: (
+            <div style={{ padding: "6px 8px", minWidth: 220 }}>
+              <Typography.Text strong style={{ display: "block", color: "#10b981" }}>
+                ● All Caught Up!
+              </Typography.Text>
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                No pending user requests waiting for review.
+              </Typography.Text>
+            </div>
+          ),
+        },
+      ];
+    }
+
+    const itemsList: MenuProps["items"] = [];
+
+    if (pendingCounts.pendingApprovals > 0) {
+      itemsList.push({
+        key: "workflow-reqs",
+        icon: <ThunderboltOutlined style={{ color: "#f59e0b" }} />,
+        label: (
+          <div style={{ padding: "4px 0" }}>
+            <Typography.Text strong style={{ display: "block", color: "#f59e0b" }}>
+              {pendingCounts.pendingApprovals} Workflow & Task {pendingCounts.pendingApprovals > 1 ? "Requests" : "Request"}
+            </Typography.Text>
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              Users waiting for execution verification.
+            </Typography.Text>
+          </div>
+        ),
+      });
+    }
+
+    if (pendingCounts.pendingUsers > 0) {
+      itemsList.push({
+        key: "user-reqs",
+        icon: <UserAddOutlined style={{ color: "#3b82f6" }} />,
+        label: (
+          <div style={{ padding: "4px 0" }}>
+            <Typography.Text strong style={{ display: "block", color: "#3b82f6" }}>
+              {pendingCounts.pendingUsers} New User Registration {pendingCounts.pendingUsers > 1 ? "Requests" : "Request"}
+            </Typography.Text>
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              Awaiting admin verification & activation.
+            </Typography.Text>
+          </div>
+        ),
+      });
+    }
+
+    itemsList.push({ type: "divider" });
+    itemsList.push({
+      key: "open-approvals",
       label: (
-        <div style={{ padding: "4px 8px" }}>
-          <Typography.Text strong style={{ display: "block", color: "#10b981" }}>
-            ● All Systems Operational
-          </Typography.Text>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            Workflows and webhooks are active.
-          </Typography.Text>
-        </div>
+        <Button type="primary" block size="small" style={{ fontWeight: 600 }}>
+          Open Review & Approvals Center →
+        </Button>
       ),
-    },
-  ];
+    });
+
+    return itemsList;
+  }, [isAdmin, hasPending, pendingCounts]);
 
   return (
     <Layout.Header className="app-header">
@@ -130,16 +218,35 @@ export function Header() {
           />
         </Tooltip>
 
-        <Dropdown menu={{ items: notificationItems }} placement="bottomRight" trigger={["hover", "click"]}>
+        <Dropdown
+          menu={{
+            items: notificationItems,
+            onClick: ({ key }) => {
+              if (key === "workflow-reqs" || key === "open-approvals") {
+                navigate(ROUTES.approvals);
+              } else if (key === "user-reqs") {
+                navigate(`${ROUTES.approvals}?tab=users`);
+              }
+            },
+          }}
+          placement="bottomRight"
+          trigger={["hover", "click"]}
+        >
           <Button
             className="header-icon-button"
             type="text"
             shape="circle"
             aria-label="Notifications"
             icon={
-              <Badge dot status="success" offset={[-2, 2]}>
-                <BellOutlined style={{ fontSize: 17 }} />
-              </Badge>
+              hasPending ? (
+                <Badge count={pendingCounts.totalPending} size="small" offset={[4, -4]}>
+                  <BellOutlined style={{ fontSize: 18, color: "#f59e0b" }} />
+                </Badge>
+              ) : (
+                <Badge dot status="success" offset={[-2, 2]}>
+                  <BellOutlined style={{ fontSize: 17 }} />
+                </Badge>
+              )
             }
           />
         </Dropdown>
@@ -150,6 +257,9 @@ export function Header() {
             onClick: ({ key }) => {
               if (key === "profile") {
                 navigate(ROUTES.profile);
+              }
+              if (key === "approvals") {
+                navigate(ROUTES.approvals);
               }
               if (key === "settings") {
                 navigate(ROUTES.adminSettings);

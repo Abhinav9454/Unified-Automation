@@ -50,6 +50,9 @@ public class User {
     @Column(nullable = false)
     private boolean enabled = true;
 
+    @Column(name = "approval_status", length = 30)
+    private String approvalStatus = "APPROVED";
+
     @ManyToOne(fetch = jakarta.persistence.FetchType.LAZY)
     @JoinColumn(name = "organization_id", nullable = false)
     private Organization organization;
@@ -132,6 +135,14 @@ public class User {
 
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
+    }
+
+    public String getApprovalStatus() {
+        return approvalStatus != null ? approvalStatus : (enabled ? "APPROVED" : "PENDING");
+    }
+
+    public void setApprovalStatus(String approvalStatus) {
+        this.approvalStatus = approvalStatus;
     }
 
     public Organization getOrganization() {

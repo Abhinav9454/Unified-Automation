@@ -29,16 +29,22 @@ public class ApprovalRequest {
     private Workflow workflow;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "task_id", nullable = false)
+    @JoinColumn(name = "task_id")
     private Task task;
 
     @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "execution_log_id", nullable = false)
+    @JoinColumn(name = "execution_log_id")
     private ExecutionLog executionLog;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "requested_by")
     private User requestedBy;
+
+    @Column(name = "request_type", length = 50)
+    private String requestType = "WORKFLOW_EXECUTION";
+
+    @Column(name = "input_payload", columnDefinition = "TEXT")
+    private String inputPayload;
 
     @Column(name = "approver_email", length = 120)
     private String approverEmail;
@@ -65,6 +71,10 @@ public class ApprovalRequest {
     public void setExecutionLog(ExecutionLog executionLog) { this.executionLog = executionLog; }
     public User getRequestedBy() { return requestedBy; }
     public void setRequestedBy(User requestedBy) { this.requestedBy = requestedBy; }
+    public String getRequestType() { return requestType != null ? requestType : "WORKFLOW_EXECUTION"; }
+    public void setRequestType(String requestType) { this.requestType = requestType; }
+    public String getInputPayload() { return inputPayload; }
+    public void setInputPayload(String inputPayload) { this.inputPayload = inputPayload; }
     public String getApproverEmail() { return approverEmail; }
     public void setApproverEmail(String approverEmail) { this.approverEmail = approverEmail; }
     public String getStatus() { return status; }

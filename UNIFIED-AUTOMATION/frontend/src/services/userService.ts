@@ -8,6 +8,22 @@ export const usersApi = api.injectEndpoints({
       query: () => ({ url: "/users" }),
       providesTags: ["User"],
     }),
+    getPendingUsers: builder.query<ApiResponse<User[]>, void>({
+      query: () => ({ url: "/users/pending" }),
+      providesTags: ["User"],
+    }),
+    approveUser: builder.mutation<ApiResponse<User>, number>({
+      query: (id) => ({ url: `/users/${id}/approve`, method: "POST" }),
+      invalidatesTags: ["User", "Approval", "Auth"],
+    }),
+    rejectUser: builder.mutation<ApiResponse<User>, { id: number; reason?: string }>({
+      query: ({ id, reason }) => ({
+        url: `/users/${id}/reject`,
+        method: "POST",
+        data: reason ? { reason } : {},
+      }),
+      invalidatesTags: ["User", "Approval", "Auth"],
+    }),
     createUser: builder.mutation<ApiResponse<User>, UserFormValues>({
       query: (body) => ({ url: "/users", method: "POST", data: body }),
       invalidatesTags: ["User"],
@@ -36,10 +52,13 @@ export const usersApi = api.injectEndpoints({
 });
 
 export const {
+  useApproveUserMutation,
   useAssignRoleMutation,
   useCreateUserMutation,
   useDeleteUserMutation,
+  useGetPendingUsersQuery,
   useGetUsersQuery,
+  useRejectUserMutation,
   useRemoveRoleMutation,
   useUpdateCurrentUserMutation,
   useUpdateUserMutation,

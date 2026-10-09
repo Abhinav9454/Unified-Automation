@@ -15,6 +15,7 @@ public class UserResponse {
     private String organizationName;
     private String organizationSlug;
     private boolean enabled;
+    private String approvalStatus;
     private List<String> roles;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -35,6 +36,23 @@ public class UserResponse {
                         List<String> roles,
                         LocalDateTime createdAt,
                         LocalDateTime updatedAt) {
+        this(id, username, email, firstName, lastName, avatarUrl, organizationId, organizationName, organizationSlug, enabled, enabled ? "APPROVED" : "PENDING", roles, createdAt, updatedAt);
+    }
+
+    public UserResponse(Long id,
+                        String username,
+                        String email,
+                        String firstName,
+                        String lastName,
+                        String avatarUrl,
+                        Long organizationId,
+                        String organizationName,
+                        String organizationSlug,
+                        boolean enabled,
+                        String approvalStatus,
+                        List<String> roles,
+                        LocalDateTime createdAt,
+                        LocalDateTime updatedAt) {
         this.id = id;
         this.username = username;
         this.email = email;
@@ -45,6 +63,7 @@ public class UserResponse {
         this.organizationName = organizationName;
         this.organizationSlug = organizationSlug;
         this.enabled = enabled;
+        this.approvalStatus = approvalStatus;
         this.roles = roles;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
@@ -128,6 +147,14 @@ public class UserResponse {
 
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
+    }
+
+    public String getApprovalStatus() {
+        return approvalStatus != null ? approvalStatus : (enabled ? "APPROVED" : "PENDING");
+    }
+
+    public void setApprovalStatus(String approvalStatus) {
+        this.approvalStatus = approvalStatus;
     }
 
     public List<String> getRoles() {

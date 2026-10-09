@@ -8,4 +8,10 @@ import java.util.List;
 public interface ApprovalRequestRepository extends MongoRepository<ApprovalRequest, Long> {
 
     List<ApprovalRequest> findByWorkflowOrganizationIdOrderByCreatedAtDesc(Long organizationId);
+
+    List<ApprovalRequest> findAllByOrderByCreatedAtDesc();
+
+    long countByStatus(String status);
+
+    long countByWorkflowOrganizationIdAndStatus(Long organizationId, String status);
 }

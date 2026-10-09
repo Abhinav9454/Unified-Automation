@@ -16,6 +16,7 @@ import {
   PlayCircleOutlined,
   ReloadOutlined,
   RobotOutlined,
+  SafetyCertificateOutlined,
   SendOutlined,
   SlackOutlined,
   StepBackwardOutlined,
@@ -60,6 +61,7 @@ import ReactFlow, {
 import "reactflow/dist/style.css";
 import { PageSkeleton } from "../../components/common/PageSkeleton";
 import { useWorkflowExecutionSocket } from "../../hooks/useWorkflowExecutionSocket";
+import { useRequestExecutionMutation } from "../../services/approvalService";
 import { useGetWorkflowExecutionsQuery } from "../../services/reportService";
 import { useGetTasksByWorkflowQuery } from "../../services/taskService";
 import { useExecuteWorkflowMutation, useGetWorkflowQuery } from "../../services/workflowService";
@@ -174,6 +176,7 @@ export default function WorkflowExecution() {
   const { data: tasksData, isFetching: fetchingTasks } = useGetTasksByWorkflowQuery(workflowId);
   const { data: historyData, refetch: refetchHistory, isFetching: fetchingHistory } = useGetWorkflowExecutionsQuery(workflowId);
   const [executeWorkflow, { isLoading: executing }] = useExecuteWorkflowMutation();
+  const [requestExecution, { isLoading: submittingApproval }] = useRequestExecutionMutation();
   const { connect, disconnect } = useWorkflowExecutionSocket();
 
   const [liveEvents, setLiveEvents] = useState<WorkflowExecutionEvent[]>([]);
@@ -505,6 +508,12 @@ export default function WorkflowExecution() {
           )}
           <Button icon={<BugOutlined />} onClick={() => setDebugModalOpen(true)}>
             Debug Custom Payload
+          </Button>
+          <Button
+            icon={<SafetyCertificateOutlined />}
+            onClick={() => setDebugModalOpen(true)}
+          >
+            Submit for Admin Review
           </Button>
           <Button icon={<ApiOutlined />} onClick={() => navigate(`/developer?workflowId=${workflowId}`)}>
             Webhook Simulator
@@ -841,6 +850,25 @@ export default function WorkflowExecution() {
         footer={[
           <Button key="cancel" onClick={() => setDebugModalOpen(false)}>
             Cancel
+          </Button>,
+          <Button
+            key="submitApproval"
+            icon={<SafetyCertificateOutlined />}
+            loading={submittingApproval}
+            onClick={async () => {
+              try {
+                await requestExecution({
+                  workflowId,
+                  inputPayload: customPayload,
+                }).unwrap();
+                message.success("Workflow execution request submitted to Admin for verification!");
+                setDebugModalOpen(false);
+              } catch {
+                message.error("Failed to submit request to Admin");
+              }
+            }}
+          >
+            Submit for Admin Review
           </Button>,
           <Button
             key="run"

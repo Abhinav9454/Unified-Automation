@@ -11,6 +11,7 @@ export type User = {
   organizationName: string;
   organizationSlug: string;
   enabled: boolean;
+  approvalStatus?: "PENDING" | "APPROVED" | "REJECTED";
   roles: RoleName[];
   createdAt?: string;
   updatedAt?: string;

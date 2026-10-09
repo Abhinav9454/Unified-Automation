@@ -43,6 +43,7 @@ export default function Register() {
   const { message } = App.useApp();
   const [register, { isLoading }] = useRegisterMutation();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [submittedPending, setSubmittedPending] = useState(false);
 
   return (
     <AuthLayout
@@ -62,6 +63,21 @@ export default function Register() {
           style={{ marginBottom: 16 }}
         />
       ) : null}
+
+      {submittedPending && (
+        <Alert
+          type="info"
+          showIcon
+          message="Registration Submitted for Admin Approval"
+          description="Your account request has been connected to the Admin. Once the administrator reviews and approves your account, you can sign in."
+          action={
+            <Button size="small" type="primary" onClick={() => navigate(ROUTES.login)}>
+              Go to Sign In
+            </Button>
+          }
+          style={{ marginBottom: 16 }}
+        />
+      )}
 
       {errorMessage && (
         <Alert
@@ -94,9 +110,14 @@ export default function Register() {
               inviteToken: inviteToken || undefined,
             };
             const response = await register(payload).unwrap();
-            dispatch(setCredentials(response.data));
-            message.success(inviteToken ? "Welcome to the workspace!" : "Workspace account created successfully!");
-            navigate(ROUTES.dashboard, { replace: true });
+            if (response.data?.user && !response.data.user.enabled) {
+              setSubmittedPending(true);
+              message.info("Registration submitted for Admin review & approval.");
+            } else {
+              dispatch(setCredentials(response.data));
+              message.success(inviteToken ? "Welcome to the workspace!" : "Workspace account created successfully!");
+              navigate(ROUTES.dashboard, { replace: true });
+            }
           } catch (err: any) {
             const msg = extractErrorMessage(err);
             setErrorMessage(msg);

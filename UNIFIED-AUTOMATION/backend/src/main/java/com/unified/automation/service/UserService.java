@@ -197,6 +197,43 @@ public class UserService {
         return user.getRoles().stream().anyMatch(role -> role.getName().equals(roleName));
     }
 
+    public List<UserResponse> getPendingUsers(String currentUsername) {
+        User currentUser = findUserByUsername(currentUsername);
+        if (!hasRole(currentUser, "ROLE_ADMIN")) {
+            throw new UnauthorizedException("Only administrators can view pending registration requests");
+        }
+        return userRepository.findByEnabledFalseOrderByCreatedAtDesc()
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    public UserResponse approveUser(Long id, String currentUsername) {
+        User currentUser = findUserByUsername(currentUsername);
+        if (!hasRole(currentUser, "ROLE_ADMIN")) {
+            throw new UnauthorizedException("Only administrators can approve users");
+        }
+        User user = findUser(id);
+        user.setEnabled(true);
+        user.setApprovalStatus("APPROVED");
+        User saved = userRepository.save(user);
+        auditLogService.record(currentUser, "USER_APPROVED", "User", String.valueOf(user.getId()), "Approved and activated user: " + user.getUsername());
+        return toResponse(saved);
+    }
+
+    public UserResponse rejectUser(Long id, String reason, String currentUsername) {
+        User currentUser = findUserByUsername(currentUsername);
+        if (!hasRole(currentUser, "ROLE_ADMIN")) {
+            throw new UnauthorizedException("Only administrators can reject users");
+        }
+        User user = findUser(id);
+        user.setEnabled(false);
+        user.setApprovalStatus("REJECTED");
+        User saved = userRepository.save(user);
+        auditLogService.record(currentUser, "USER_REJECTED", "User", String.valueOf(user.getId()), "Rejected user: " + user.getUsername() + " Reason: " + reason);
+        return toResponse(saved);
+    }
+
     private UserResponse toResponse(User user) {
         return new UserResponse(
                 user.getId(),
@@ -209,6 +246,7 @@ public class UserService {
                 user.getOrganization().getName(),
                 user.getOrganization().getSlug(),
                 user.isEnabled(),
+                user.getApprovalStatus(),
                 user.getRoles().stream().map(Role::getName).toList(),
                 user.getCreatedAt(),
                 user.getUpdatedAt()

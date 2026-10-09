@@ -22,4 +22,10 @@ public interface UserRepository extends MongoRepository<User, Long> {
     boolean existsByEmailAndIdNot(String email, Long id);
 
     List<User> findByOrganizationIdOrderByCreatedAtDesc(Long organizationId);
+
+    List<User> findByEnabledFalseOrderByCreatedAtDesc();
+
+    long countByEnabledFalse();
+
+    List<User> findAllByOrderByCreatedAtDesc();
 }

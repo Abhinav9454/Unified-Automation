@@ -36,6 +36,27 @@ public class UserController {
         return ResponseEntity.ok(ApiResponse.success("Users fetched successfully", userService.getAllUsers(authentication.getName())));
     }
 
+    @GetMapping("/pending")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<List<UserResponse>>> getPendingUsers(Authentication authentication) {
+        return ResponseEntity.ok(ApiResponse.success("Pending users fetched successfully", userService.getPendingUsers(authentication.getName())));
+    }
+
+    @PostMapping("/{id}/approve")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<UserResponse>> approveUser(@PathVariable Long id, Authentication authentication) {
+        return ResponseEntity.ok(ApiResponse.success("User approved and activated successfully", userService.approveUser(id, authentication.getName())));
+    }
+
+    @PostMapping("/{id}/reject")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<UserResponse>> rejectUser(@PathVariable Long id,
+                                                                 @RequestBody(required = false) java.util.Map<String, String> body,
+                                                                 Authentication authentication) {
+        String reason = body != null && body.containsKey("reason") ? body.get("reason") : "Registration request declined by admin";
+        return ResponseEntity.ok(ApiResponse.success("User rejected successfully", userService.rejectUser(id, reason, authentication.getName())));
+    }
+
     @GetMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<UserResponse>> getUser(@PathVariable Long id, Authentication authentication) {

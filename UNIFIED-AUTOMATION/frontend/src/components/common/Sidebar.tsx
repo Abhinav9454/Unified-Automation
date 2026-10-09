@@ -18,10 +18,11 @@ import {
   ThunderboltOutlined,
   CreditCardOutlined,
 } from "@ant-design/icons";
-import { Grid, Layout, Menu, Space, Typography, type MenuProps } from "antd";
+import { Badge, Grid, Layout, Menu, Space, Typography, type MenuProps } from "antd";
 import { useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
+import { useGetPendingCountsQuery } from "../../services/approvalService";
 import { useAppDispatch, useAppSelector } from "../../store/hooks";
 import { setSidebarCollapsed } from "../../store/slices/uiSlice";
 import { ROUTES } from "../../utils/constants";
@@ -32,6 +33,10 @@ export function Sidebar() {
   const dispatch = useAppDispatch();
   const collapsed = useAppSelector((state) => state.ui.sidebarCollapsed);
   const { isAdmin, user } = useAuth();
+  const { data: pendingData } = useGetPendingCountsQuery(undefined, {
+    pollingInterval: 10000,
+    skip: !user,
+  });
   const screens = Grid.useBreakpoint();
   const isMobile = !screens.md;
   const [hoverExpanded, setHoverExpanded] = useState(false);
@@ -55,7 +60,15 @@ export function Sidebar() {
       { key: ROUTES.credentials, icon: <SafetyCertificateOutlined />, label: "Credentials" },
       { key: ROUTES.auditLogs, icon: <AuditOutlined />, label: "Audit Logs" },
       { key: ROUTES.invites, icon: <TeamOutlined />, label: "Invites" },
-      { key: ROUTES.approvals, icon: <CheckCircleOutlined />, label: "Approvals" },
+      {
+        key: ROUTES.approvals,
+        icon: (
+          <Badge count={isAdmin ? (pendingData?.data?.totalPending || 0) : (pendingData?.data?.pendingApprovals || 0)} size="small" offset={[6, 0]}>
+            <CheckCircleOutlined />
+          </Badge>
+        ),
+        label: "Approvals & Requests",
+      },
       { key: ROUTES.billing, icon: <CreditCardOutlined />, label: "Billing & Plans" },
       { key: ROUTES.profile, icon: <UserOutlined />, label: "Profile" },
       ] },

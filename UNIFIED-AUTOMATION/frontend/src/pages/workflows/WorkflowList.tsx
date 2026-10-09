@@ -1,11 +1,12 @@
-import { AppstoreAddOutlined, CopyOutlined, DeleteOutlined, DownloadOutlined, DownOutlined, EditOutlined, EyeOutlined, FileSearchOutlined, InboxOutlined, PlayCircleOutlined, PlusOutlined, UploadOutlined } from "@ant-design/icons";
-import { App, Button, Dropdown, Empty, Modal, Space, Table, Tag, Timeline, Typography, Upload } from "antd";
+import { AppstoreAddOutlined, CopyOutlined, DeleteOutlined, DownloadOutlined, DownOutlined, EditOutlined, EyeOutlined, FileSearchOutlined, InboxOutlined, PlayCircleOutlined, PlusOutlined, SafetyCertificateOutlined, SendOutlined, UploadOutlined } from "@ant-design/icons";
+import { App, Button, Dropdown, Empty, Input, Modal, Space, Table, Tag, Timeline, Typography, Upload } from "antd";
 import type { MenuProps } from "antd";
 import type { UploadProps } from "antd";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PageSkeleton } from "../../components/common/PageSkeleton";
 import { useWorkflowExecutionSocket } from "../../hooks/useWorkflowExecutionSocket";
+import { useRequestExecutionMutation } from "../../services/approvalService";
 import {
   useDeleteWorkflowMutation,
   useDuplicateWorkflowMutation,
@@ -28,12 +29,16 @@ export default function WorkflowList() {
   const [duplicateWorkflow, { isLoading: duplicating }] = useDuplicateWorkflowMutation();
   const [executeWorkflow] = useExecuteWorkflowMutation();
   const [updateWorkflowStatus, { isLoading: updatingStatus }] = useUpdateWorkflowStatusMutation();
+  const [requestExecution, { isLoading: requestingExecution }] = useRequestExecutionMutation();
   const [executionModalOpen, setExecutionModalOpen] = useState(false);
   const [executionStatus, setExecutionStatus] = useState("Waiting to start...");
   const [lastExecution, setLastExecution] = useState<WorkflowExecutionResult | null>(null);
   const [executionEvents, setExecutionEvents] = useState<WorkflowExecutionEvent[]>([]);
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
+  const [requestModalOpen, setRequestModalOpen] = useState(false);
+  const [selectedWorkflowForRequest, setSelectedWorkflowForRequest] = useState<Workflow | null>(null);
+  const [requestPayload, setRequestPayload] = useState("");
   const { connect, disconnect } = useWorkflowExecutionSocket();
 
   if (isFetching && !data?.data) {
@@ -87,6 +92,37 @@ export default function WorkflowList() {
       navigate(`/workflows/${response.data.id}/edit`);
     } catch {
       message.error("Workflow could not be duplicated");
+    }
+  };
+
+  const openRequestModal = (workflow: Workflow) => {
+    setSelectedWorkflowForRequest(workflow);
+    setRequestPayload(
+      JSON.stringify(
+        {
+          workflowName: workflow.name,
+          requestedAt: new Date().toISOString(),
+          parameters: { sampleKey: "sampleValue" },
+        },
+        null,
+        2
+      )
+    );
+    setRequestModalOpen(true);
+  };
+
+  const handleRequestSubmit = async () => {
+    if (!selectedWorkflowForRequest) return;
+    try {
+      await requestExecution({
+        workflowId: selectedWorkflowForRequest.id,
+        inputPayload: requestPayload.trim() || undefined,
+      }).unwrap();
+      message.success("Workflow execution request submitted to Admin for verification and approval!");
+      setRequestModalOpen(false);
+      setSelectedWorkflowForRequest(null);
+    } catch {
+      message.error("Failed to submit request to Admin");
     }
   };
 
@@ -250,12 +286,64 @@ export default function WorkflowList() {
                 <Button icon={<PlayCircleOutlined />} onClick={() => navigate(`/workflows/${record.id}/execute`)}>Monitor</Button>
                 <Button icon={<FileSearchOutlined />} onClick={() => navigate(`/workflows/${record.id}/logs`)}>Logs</Button>
                 <Button icon={<PlayCircleOutlined />} onClick={() => runWorkflow(record.id)}>Run</Button>
+                <Button icon={<SafetyCertificateOutlined />} onClick={() => openRequestModal(record)}>Submit to Admin</Button>
                 <Button danger icon={<DeleteOutlined />} onClick={() => confirmDelete(record.id)}>Delete</Button>
               </Space>
             ),
           },
         ]}
       />
+      <Modal
+        title={
+          <Space>
+            <SafetyCertificateOutlined style={{ color: "#4f46e5" }} />
+            <span>Submit Execution Request to Admin</span>
+          </Space>
+        }
+        open={requestModalOpen}
+        onCancel={() => {
+          setRequestModalOpen(false);
+          setSelectedWorkflowForRequest(null);
+        }}
+        footer={[
+          <Button key="cancel" onClick={() => setRequestModalOpen(false)}>
+            Cancel
+          </Button>,
+          <Button
+            key="submit"
+            type="primary"
+            icon={<SendOutlined />}
+            loading={requestingExecution}
+            onClick={handleRequestSubmit}
+          >
+            Submit for Admin Review
+          </Button>,
+        ]}
+      >
+        <Space direction="vertical" style={{ width: "100%" }} size="middle">
+          <Typography.Paragraph type="secondary">
+            Workflow: <Typography.Text strong>{selectedWorkflowForRequest?.name}</Typography.Text>
+            <br />
+            This request will be sent to the Admin Review & Approval queue. The Admin can inspect your payload, verify everything is valid, and execute the workflow.
+          </Typography.Paragraph>
+
+          <div>
+            <Typography.Text strong style={{ display: "block", marginBottom: 6 }}>
+              Input Payload (JSON):
+            </Typography.Text>
+            <Input.TextArea
+              rows={8}
+              value={requestPayload}
+              onChange={(e) => setRequestPayload(e.target.value)}
+              placeholder="Enter JSON payload to submit..."
+              style={{
+                fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+                fontSize: 13,
+              }}
+            />
+          </div>
+        </Space>
+      </Modal>
       <Modal
         title="Workflow Execution"
         open={executionModalOpen}

@@ -64,15 +64,22 @@ public class AuthService {
     }
 
     public JwtResponse login(LoginRequest request) {
+        User existingUser = userRepository.findByUsername(request.username()).orElse(null);
+        if (existingUser != null && !existingUser.isEnabled()) {
+            throw new UnauthorizedException("Your account is pending Admin approval. Please wait for the administrator to review and activate your account.");
+        }
+
         try {
             authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(request.username(), request.password())
             );
+        } catch (org.springframework.security.authentication.DisabledException exception) {
+            throw new UnauthorizedException("Your account is pending Admin approval. Please wait for the administrator to review and activate your account.");
         } catch (Exception exception) {
             throw new UnauthorizedException("Invalid username or password");
         }
 
-        User user = userRepository.findByUsername(request.username())
+        User user = existingUser != null ? existingUser : userRepository.findByUsername(request.username())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
         return buildJwtResponse(user);
     }
@@ -116,6 +123,7 @@ public class AuthService {
             assignedRoles.addAll(Set.of(userRole, adminRole));
         }
 
+        boolean isApproved = invite != null;
         User user = new User();
         user.setOrganization(organization);
         user.setUsername(request.username());
@@ -123,7 +131,8 @@ public class AuthService {
         user.setPassword(passwordEncoder.encode(request.password()));
         user.setFirstName(request.firstName());
         user.setLastName(request.lastName());
-        user.setEnabled(true);
+        user.setEnabled(isApproved);
+        user.setApprovalStatus(isApproved ? "APPROVED" : "PENDING");
         user.setRoles(assignedRoles);
 
         User savedUser = userRepository.save(user);
@@ -134,6 +143,9 @@ public class AuthService {
             invite.setAcceptedAt(LocalDateTime.now());
             workspaceInviteRepository.save(invite);
             auditLogService.record(savedUser, "INVITE_ACCEPTED", "WORKSPACE_INVITE", String.valueOf(invite.getId()), "Joined workspace " + organization.getName());
+        } else {
+            auditLogService.record(savedUser, "REGISTRATION_REQUESTED", "User", String.valueOf(savedUser.getId()),
+                    "New user " + savedUser.getUsername() + " (" + savedUser.getEmail() + ") registered and is waiting for Admin approval.");
         }
 
         return buildJwtResponse(savedUser);
