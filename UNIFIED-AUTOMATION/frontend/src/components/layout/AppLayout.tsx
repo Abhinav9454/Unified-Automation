@@ -1,5 +1,4 @@
-import { MenuOutlined } from "@ant-design/icons";
-import { Button, Grid, Layout } from "antd";
+import { Grid, Layout } from "antd";
 import type { ReactNode } from "react";
 import { ChatBot } from "../common/ChatBot";
 import { CommandPalette } from "../common/CommandPalette";
@@ -31,16 +30,6 @@ export function AppLayout({ children }: AppLayoutProps) {
         />
       ) : null}
       <Layout className="app-main">
-        {isMobile ? (
-          <Button
-            type="primary"
-            shape="circle"
-            icon={<MenuOutlined />}
-            className="mobile-nav-trigger"
-            aria-label={sidebarCollapsed ? "Open navigation" : "Close navigation"}
-            onClick={() => dispatch(toggleSidebar())}
-          />
-        ) : null}
         <Header />
         <Layout.Content className="page-content">{children}</Layout.Content>
         <Footer />

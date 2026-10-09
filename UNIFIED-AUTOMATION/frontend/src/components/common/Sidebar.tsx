@@ -39,8 +39,7 @@ export function Sidebar() {
   });
   const screens = Grid.useBreakpoint();
   const isMobile = !screens.md;
-  const [hoverExpanded, setHoverExpanded] = useState(false);
-  const effectiveCollapsed = isMobile ? collapsed : collapsed && !hoverExpanded;
+  const effectiveCollapsed = isMobile ? collapsed : collapsed;
 
   const items: MenuProps["items"] = useMemo(() => {
     const base: MenuProps["items"] = [
@@ -97,8 +96,6 @@ export function Sidebar() {
       collapsible
       collapsed={effectiveCollapsed}
       onCollapse={(value) => dispatch(setSidebarCollapsed(value))}
-      onMouseEnter={() => !isMobile && collapsed && setHoverExpanded(true)}
-      onMouseLeave={() => !isMobile && setHoverExpanded(false)}
       width={260}
       collapsedWidth={isMobile ? 0 : 72}
       className={`app-sidebar ${isMobile ? "app-sidebar-mobile" : ""}`}

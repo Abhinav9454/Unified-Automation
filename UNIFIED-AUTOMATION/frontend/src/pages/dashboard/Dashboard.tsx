@@ -65,8 +65,8 @@ export default function Dashboard() {
           <Card className="metric-card">
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <Statistic title="Total Workflows" value={workflowCount} />
-              <div style={{ width: 44, height: 44, borderRadius: 12, background: "rgba(15, 118, 110, 0.12)", display: "grid", placeItems: "center" }}>
-                <ProfileOutlined style={{ fontSize: 22, color: "var(--color-primary, #0f766e)" }} />
+              <div style={{ width: 44, height: 44, borderRadius: 12, background: "rgba(99, 102, 241, 0.12)", display: "grid", placeItems: "center" }}>
+                <ProfileOutlined style={{ fontSize: 22, color: "#6366f1" }} />
               </div>
             </div>
           </Card>

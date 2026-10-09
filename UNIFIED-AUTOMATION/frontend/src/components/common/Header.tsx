@@ -4,6 +4,8 @@ import {
   BulbOutlined,
   CheckCircleOutlined,
   LogoutOutlined,
+  MenuFoldOutlined,
+  MenuUnfoldOutlined,
   SearchOutlined,
   SettingOutlined,
   ThunderboltOutlined,
@@ -17,7 +19,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { useGetPendingCountsQuery } from "../../services/approvalService";
 import { useAppDispatch, useAppSelector } from "../../store/hooks";
 import { logout } from "../../store/slices/authSlice";
-import { setTheme } from "../../store/slices/uiSlice";
+import { setTheme, toggleSidebar } from "../../store/slices/uiSlice";
 import { ROUTES } from "../../utils/constants";
 
 export function Header() {
@@ -26,6 +28,7 @@ export function Header() {
   const dispatch = useAppDispatch();
   const { user, isAdmin } = useAuth();
   const themeMode = useAppSelector((state) => state.ui.theme);
+  const sidebarCollapsed = useAppSelector((state) => state.ui.sidebarCollapsed);
   const isDark = themeMode === "dark";
 
   // Polling every 10 seconds for real-time connection to user requests
@@ -180,7 +183,14 @@ export function Header() {
 
   return (
     <Layout.Header className="app-header">
-      <Space className="header-left">
+      <Space className="header-left" size={12}>
+        <Button
+          type="text"
+          icon={sidebarCollapsed ? <MenuUnfoldOutlined style={{ fontSize: 18 }} /> : <MenuFoldOutlined style={{ fontSize: 18 }} />}
+          className="header-menu-button"
+          onClick={() => dispatch(toggleSidebar())}
+          aria-label={sidebarCollapsed ? "Expand navigation sidebar" : "Collapse navigation sidebar"}
+        />
         <div className="header-title-block">
           <Typography.Text className="header-eyebrow">
             {user?.organizationName ? `${user.organizationName} Workspace` : "Unified Automation"}
@@ -200,7 +210,7 @@ export function Header() {
         >
           <Input
             className="header-search"
-            prefix={<SearchOutlined style={{ color: "var(--color-primary, #0f766e)" }} />}
+            prefix={<SearchOutlined style={{ color: "var(--color-primary, #6366f1)" }} />}
             suffix={<kbd className="search-kbd-chip">Ctrl K</kbd>}
             placeholder="Search commands, workflows..."
             readOnly
