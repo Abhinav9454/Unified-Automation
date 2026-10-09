@@ -818,7 +818,8 @@ export const TEMPLATES_DATA: AutomationTemplate[] = [
 export default function TemplateGallery() {
   const navigate = useNavigate();
   const { message } = App.useApp();
-  const [createWorkflow, { isLoading }] = useCreateWorkflowMutation();
+  const [createWorkflow] = useCreateWorkflowMutation();
+  const [installingKey, setInstallingKey] = useState<string | null>(null);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
@@ -854,6 +855,7 @@ export default function TemplateGallery() {
   };
 
   const handleUseTemplate = async (template: AutomationTemplate, customName?: string) => {
+    setInstallingKey(template.key);
     try {
       const payload: WorkflowFormValues = {
         name: customName?.trim() || template.title,
@@ -869,6 +871,8 @@ export default function TemplateGallery() {
       navigate(`/workflows/${response.data.id}/edit`);
     } catch {
       message.error("Template could not be installed. Please ensure you are logged in.");
+    } finally {
+      setInstallingKey(null);
     }
   };
 
@@ -1036,7 +1040,7 @@ export default function TemplateGallery() {
                   </Button>
                   <Button
                     type="primary"
-                    loading={isLoading}
+                    loading={installingKey === template.key}
                     icon={<RocketOutlined />}
                     style={{ background: "#4f46e5" }}
                     onClick={() => handleUseTemplate(template)}
@@ -1083,7 +1087,7 @@ export default function TemplateGallery() {
             <Button
               key="use"
               type="primary"
-              loading={isLoading}
+              loading={Boolean(installingKey)}
               icon={<RocketOutlined />}
               style={{ background: "#4f46e5" }}
               onClick={() => handleUseTemplate(previewTemplate, customWorkflowName)}

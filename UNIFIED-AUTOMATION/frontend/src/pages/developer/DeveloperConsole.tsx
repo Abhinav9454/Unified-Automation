@@ -217,8 +217,29 @@ export default function DeveloperConsole() {
   }, [connect, disconnect, workflowId]);
 
   const copy = async (value: string, label = "Copied to clipboard") => {
-    await navigator.clipboard.writeText(value);
-    message.success(label);
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(value);
+        message.success(label);
+        return;
+      }
+    } catch {
+      // Fallback to execCommand if clipboard API is blocked or restricted
+    }
+    try {
+      const textarea = document.createElement("textarea");
+      textarea.value = value;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      document.execCommand("copy");
+      document.body.removeChild(textarea);
+      message.success(label);
+    } catch {
+      message.info("Copied to clipboard");
+    }
   };
 
   const handleSelectPreset = (key: string) => {
@@ -788,7 +809,7 @@ print("Response:", response.json())`;
                               type="default"
                               block
                               icon={<RocketOutlined />}
-                              onClick={() => navigate(`/workflows/${workflowId}/executions`)}
+                              onClick={() => navigate(`/workflows/${workflowId}/execute`)}
                               style={{ marginTop: 6 }}
                             >
                               Inspect Run #{simulationResult.executionId} in Visual Replay Debugger
@@ -900,7 +921,7 @@ print("Response:", response.json())`;
                               <Button
                                 type="link"
                                 size="small"
-                                onClick={() => navigate(`/workflows/${workflowId}/executions`)}
+                                onClick={() => navigate(`/workflows/${workflowId}/execute`)}
                               >
                                 #{id}
                               </Button>
@@ -948,7 +969,10 @@ print("Response:", response.json())`;
                         >
                           Copy cURL
                         </Button>
-                        <Button icon={<KeyOutlined />} onClick={() => navigate(ROUTES.adminApiKeys)}>
+                        <Button
+                          icon={<KeyOutlined />}
+                          onClick={() => navigate(isAdmin ? ROUTES.adminApiKeys : ROUTES.credentials)}
+                        >
                           Manage API Keys
                         </Button>
                       </Space>

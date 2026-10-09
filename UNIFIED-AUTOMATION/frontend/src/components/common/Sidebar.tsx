@@ -69,24 +69,12 @@ export function Sidebar() {
       clearTimeout(leaveTimeoutRef.current);
       leaveTimeoutRef.current = null;
     }
-    // Subtle hover-intent delay (140ms) so accidental pointer grazes do not abruptly flash open the sidebar
-    if (!enterTimeoutRef.current) {
-      enterTimeoutRef.current = setTimeout(() => {
-        if (isMouseInsideRef.current) {
-          setIsHovered(true);
-        }
-        enterTimeoutRef.current = null;
-      }, 140);
-    }
+    setIsHovered(true);
   }, [isMobile]);
 
   const handleMouseLeave = useCallback(() => {
     if (isMobile) return;
     isMouseInsideRef.current = false;
-    if (enterTimeoutRef.current) {
-      clearTimeout(enterTimeoutRef.current);
-      enterTimeoutRef.current = null;
-    }
     if (userMenuOpen || notifMenuOpen) return;
     if (leaveTimeoutRef.current) {
       clearTimeout(leaveTimeoutRef.current);
@@ -96,7 +84,7 @@ export function Sidebar() {
         setIsHovered(false);
       }
       leaveTimeoutRef.current = null;
-    }, 220);
+    }, 100);
   }, [isMobile, userMenuOpen, notifMenuOpen]);
 
   const handleUserMenuOpenChange = useCallback((open: boolean) => {

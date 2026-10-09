@@ -706,6 +706,51 @@ body:not([data-theme="dark"]) .ant-breadcrumb a {
 }
 
 /* ==========================================================================
+   Instant Tactile Click Response (:active) & Zero Interaction Latency
+   ========================================================================== */
+button,
+.ant-btn,
+.sidebar-search-btn,
+.sidebar-brand,
+.checklist-item,
+.metric-card,
+.template-card,
+.template-card-modern,
+.ops-card {
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Fast cursor indication */
+.metric-card,
+.template-card,
+.template-card-modern,
+.checklist-item,
+.sidebar-search-btn,
+.sidebar-action-btn,
+.sidebar-brand {
+  cursor: pointer;
+}
+
+/* Instant tactile mechanical click feedback */
+button:active:not(:disabled),
+.ant-btn:active:not(:disabled),
+.sidebar-search-btn:active,
+.sidebar-action-btn:active,
+.sidebar-collapsed-btn:active,
+.metric-card:active,
+.template-card:active,
+.template-card-modern:active,
+.checklist-item:active,
+.ant-menu-item:active,
+.ant-tabs-tab:active,
+.ant-radio-button-wrapper:active {
+  transform: scale(0.976) !important;
+  transition: transform 40ms cubic-bezier(0.2, 0.8, 0.2, 1) !important;
+}
+
+
+/* ==========================================================================
    Night Mode (Dark): Pure Pitch BLACK Surfaces with Pure WHITE text
    ========================================================================== */
 body[data-theme="dark"] {

@@ -1,5 +1,5 @@
 import { App, Button, Card, Form, Input, InputNumber, Select, Space, Table, Typography } from "antd";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PageSkeleton } from "../../components/common/PageSkeleton";
 import { useCreateTaskMutation, useGetTasksByWorkflowQuery } from "../../services/taskService";
@@ -32,6 +32,14 @@ export default function TaskList() {
     () => (workflows?.data ?? []).map((workflow) => ({ label: workflow.name, value: workflow.id })),
     [workflows],
   );
+
+  useEffect(() => {
+    if (!workflowId && workflowOptions.length) {
+      const defaultId = workflowOptions[0].value;
+      setWorkflowId(defaultId);
+      form.setFieldValue("workflowId", defaultId);
+    }
+  }, [workflowId, workflowOptions, form]);
 
   if (!workflows?.data) {
     return <PageSkeleton variant="table" />;

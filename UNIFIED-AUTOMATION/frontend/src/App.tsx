@@ -82,7 +82,7 @@ function ThemedApp() {
     <ConfigProvider theme={dynamicTheme}>
       <AntApp>
         <ErrorBoundary>
-          <BrowserRouter future={{ v7_startTransition: true }}>
+          <BrowserRouter>
             <ThemeSync />
             <Bootstrapper />
           </BrowserRouter>

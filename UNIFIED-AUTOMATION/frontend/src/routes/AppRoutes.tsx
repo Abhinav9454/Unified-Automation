@@ -58,6 +58,7 @@ export function AppRoutes() {
             <Route path={ROUTES.workflowNew} element={<WorkflowDesigner />} />
             <Route path="/workflows/:id/edit" element={<WorkflowDesigner />} />
             <Route path="/workflows/:id/execute" element={<WorkflowExecution />} />
+            <Route path="/workflows/:id/executions" element={<WorkflowExecution />} />
             <Route path="/workflows/:id" element={<WorkflowDetail />} />
             <Route path={ROUTES.tasks} element={<TaskList />} />
             <Route path="/tasks/:id" element={<TaskDetail />} />
