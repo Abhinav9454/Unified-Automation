@@ -49,7 +49,8 @@ export function Sidebar() {
   const [isHovered, setIsHovered] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [notifMenuOpen, setNotifMenuOpen] = useState(false);
-  const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const enterTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const leaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isMouseInsideRef = useRef(false);
 
   // Polling every 10s for real-time live connection to user requests
@@ -64,25 +65,38 @@ export function Sidebar() {
   const handleMouseEnter = useCallback(() => {
     if (isMobile) return;
     isMouseInsideRef.current = true;
-    if (hoverTimeoutRef.current) {
-      clearTimeout(hoverTimeoutRef.current);
-      hoverTimeoutRef.current = null;
+    if (leaveTimeoutRef.current) {
+      clearTimeout(leaveTimeoutRef.current);
+      leaveTimeoutRef.current = null;
     }
-    setIsHovered(true);
+    // Subtle hover-intent delay (140ms) so accidental pointer grazes do not abruptly flash open the sidebar
+    if (!enterTimeoutRef.current) {
+      enterTimeoutRef.current = setTimeout(() => {
+        if (isMouseInsideRef.current) {
+          setIsHovered(true);
+        }
+        enterTimeoutRef.current = null;
+      }, 140);
+    }
   }, [isMobile]);
 
   const handleMouseLeave = useCallback(() => {
     if (isMobile) return;
     isMouseInsideRef.current = false;
-    if (userMenuOpen || notifMenuOpen) return;
-    if (hoverTimeoutRef.current) {
-      clearTimeout(hoverTimeoutRef.current);
+    if (enterTimeoutRef.current) {
+      clearTimeout(enterTimeoutRef.current);
+      enterTimeoutRef.current = null;
     }
-    hoverTimeoutRef.current = setTimeout(() => {
+    if (userMenuOpen || notifMenuOpen) return;
+    if (leaveTimeoutRef.current) {
+      clearTimeout(leaveTimeoutRef.current);
+    }
+    leaveTimeoutRef.current = setTimeout(() => {
       if (!isMouseInsideRef.current) {
         setIsHovered(false);
       }
-    }, 150);
+      leaveTimeoutRef.current = null;
+    }, 220);
   }, [isMobile, userMenuOpen, notifMenuOpen]);
 
   const handleUserMenuOpenChange = useCallback((open: boolean) => {
