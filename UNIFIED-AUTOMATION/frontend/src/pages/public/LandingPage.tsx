@@ -1,6 +1,18 @@
-import { ApiOutlined, ArrowRightOutlined, CheckCircleOutlined, KeyOutlined, LineChartOutlined, PlayCircleOutlined, SafetyCertificateOutlined, ThunderboltOutlined } from "@ant-design/icons";
+import {
+  ApiOutlined,
+  ArrowRightOutlined,
+  CheckCircleOutlined,
+  DashboardOutlined,
+  KeyOutlined,
+  LineChartOutlined,
+  PlayCircleOutlined,
+  RocketOutlined,
+  SafetyCertificateOutlined,
+  ThunderboltOutlined,
+  UserAddOutlined,
+} from "@ant-design/icons";
 import { Button, Col, Layout, Row, Space, Tag, Typography } from "antd";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import { ROUTES } from "../../utils/constants";
 
@@ -30,11 +42,7 @@ const featureCards = [
 
 export default function LandingPage() {
   const navigate = useNavigate();
-  const { isAuthenticated } = useAuth();
-
-  if (isAuthenticated) {
-    return <Navigate to={ROUTES.dashboard} replace />;
-  }
+  const { isAuthenticated, user } = useAuth();
 
   return (
     <Layout className="landing-shell">
@@ -47,8 +55,33 @@ export default function LandingPage() {
           </span>
         </Link>
         <Space size={10}>
-          <Button onClick={() => navigate(ROUTES.login)}>Sign In</Button>
-          <Button type="primary" onClick={() => navigate(ROUTES.register)}>Start Workspace</Button>
+          {isAuthenticated ? (
+            <Button
+              type="primary"
+              icon={<DashboardOutlined />}
+              onClick={() => navigate(ROUTES.dashboard)}
+              style={{ fontWeight: 600 }}
+            >
+              Open Workspace ({user?.organizationName || "Platform"})
+            </Button>
+          ) : (
+            <>
+              <Button onClick={() => navigate(ROUTES.login)}>Sign In</Button>
+              <Button
+                type="primary"
+                icon={<RocketOutlined />}
+                onClick={() => navigate(ROUTES.login + "?demo=true")}
+                style={{
+                  background: "linear-gradient(135deg, #6366f1, #4f46e5)",
+                  border: "none",
+                  fontWeight: 600,
+                }}
+              >
+                1-Click Workspace
+              </Button>
+              <Button onClick={() => navigate(ROUTES.register)}>Create Account</Button>
+            </>
+          )}
         </Space>
       </header>
 
@@ -64,12 +97,49 @@ export default function LandingPage() {
               webhook triggers, approvals, credentials, logs, and customer-isolated execution.
             </Typography.Paragraph>
             <Space wrap size={12}>
-              <Button type="primary" size="large" icon={<ArrowRightOutlined />} onClick={() => navigate(ROUTES.register)}>
-                Launch Your Workspace
-              </Button>
-              <Button size="large" icon={<PlayCircleOutlined />} onClick={() => navigate(ROUTES.login)}>
-                Explore the Console
-              </Button>
+              {isAuthenticated ? (
+                <>
+                  <Button
+                    type="primary"
+                    size="large"
+                    icon={<DashboardOutlined />}
+                    onClick={() => navigate(ROUTES.dashboard)}
+                    style={{
+                      background: "linear-gradient(135deg, #6366f1, #06b6d4)",
+                      border: "none",
+                      fontWeight: 700,
+                    }}
+                  >
+                    Go to Workspace Dashboard
+                  </Button>
+                  <Button size="large" icon={<PlayCircleOutlined />} onClick={() => navigate(ROUTES.developer)}>
+                    Explore Developer Console
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button
+                    type="primary"
+                    size="large"
+                    icon={<RocketOutlined />}
+                    onClick={() => navigate(ROUTES.login + "?demo=true")}
+                    style={{
+                      background: "linear-gradient(135deg, #6366f1 0%, #4f46e5 50%, #06b6d4 100%)",
+                      border: "none",
+                      boxShadow: "0 10px 28px -6px rgba(99, 102, 241, 0.45)",
+                      fontWeight: 700,
+                    }}
+                  >
+                    Launch Workspace (Instant Demo)
+                  </Button>
+                  <Button size="large" icon={<UserAddOutlined />} onClick={() => navigate(ROUTES.register)}>
+                    Create Workspace
+                  </Button>
+                  <Button size="large" icon={<ArrowRightOutlined />} onClick={() => navigate(ROUTES.login)}>
+                    Sign In
+                  </Button>
+                </>
+              )}
             </Space>
           </div>
 
@@ -177,8 +247,43 @@ export default function LandingPage() {
             Stand up a workspace, build your first flow, and expose secure execution endpoints without stitching five tools together.
           </Typography.Paragraph>
           <Space wrap size={12}>
-            <Button type="primary" size="large" href={ROUTES.register}>Create Workspace</Button>
-            <Button size="large" href={ROUTES.login}>Sign In</Button>
+            {isAuthenticated ? (
+              <Button
+                type="primary"
+                size="large"
+                icon={<DashboardOutlined />}
+                onClick={() => navigate(ROUTES.dashboard)}
+                style={{
+                  background: "linear-gradient(135deg, #6366f1, #06b6d4)",
+                  border: "none",
+                  fontWeight: 700,
+                }}
+              >
+                Go to Dashboard
+              </Button>
+            ) : (
+              <>
+                <Button
+                  type="primary"
+                  size="large"
+                  icon={<RocketOutlined />}
+                  onClick={() => navigate(ROUTES.login + "?demo=true")}
+                  style={{
+                    background: "linear-gradient(135deg, #6366f1, #4f46e5)",
+                    border: "none",
+                    fontWeight: 700,
+                  }}
+                >
+                  Launch Workspace (Instant Demo)
+                </Button>
+                <Button size="large" onClick={() => navigate(ROUTES.register)}>
+                  Create Workspace
+                </Button>
+                <Button size="large" onClick={() => navigate(ROUTES.login)}>
+                  Sign In
+                </Button>
+              </>
+            )}
           </Space>
         </section>
       </main>

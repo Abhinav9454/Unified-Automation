@@ -61,6 +61,16 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.failure("Access denied", null));
     }
 
+    @ExceptionHandler({
+            org.springframework.dao.DuplicateKeyException.class,
+            org.springframework.dao.DataIntegrityViolationException.class
+    })
+    public ResponseEntity<ApiResponse<Object>> handleDuplicateKey(Exception exception) {
+        log.warn("Duplicate key or data collision: {}", exception.getMessage());
+        return ResponseEntity.badRequest()
+                .body(ApiResponse.failure("A workspace, username, email, or record with these details already exists. Please choose a different name or slug.", null));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Object>> handleGeneric(Exception exception) {
         log.error("Unhandled backend exception", exception);

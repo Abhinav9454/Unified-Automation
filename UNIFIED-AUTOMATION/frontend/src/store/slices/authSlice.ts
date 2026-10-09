@@ -8,13 +8,25 @@ type AuthState = {
   user: User | null;
 };
 
+const USER_KEY = "ua_user";
+
+const getInitialUser = (): User | null => {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = localStorage.getItem(USER_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
+
 const initialState: AuthState = {
   accessToken: typeof window !== "undefined" ? localStorage.getItem(ACCESS_TOKEN_KEY) : null,
   refreshToken: typeof window !== "undefined" ? localStorage.getItem(REFRESH_TOKEN_KEY) : null,
-  user: null,
+  user: getInitialUser(),
 };
 
-const persistTokens = (accessToken: string | null, refreshToken: string | null) => {
+const persistAuth = (accessToken: string | null, refreshToken: string | null, user: User | null) => {
   if (typeof window === "undefined") {
     return;
   }
@@ -28,6 +40,11 @@ const persistTokens = (accessToken: string | null, refreshToken: string | null) 
   } else {
     localStorage.removeItem(REFRESH_TOKEN_KEY);
   }
+  if (user) {
+    localStorage.setItem(USER_KEY, JSON.stringify(user));
+  } else {
+    localStorage.removeItem(USER_KEY);
+  }
 };
 
 const authSlice = createSlice({
@@ -38,16 +55,23 @@ const authSlice = createSlice({
       state.accessToken = action.payload.accessToken;
       state.refreshToken = action.payload.refreshToken;
       state.user = action.payload.user;
-      persistTokens(action.payload.accessToken, action.payload.refreshToken);
+      persistAuth(action.payload.accessToken, action.payload.refreshToken, action.payload.user);
     },
     setCurrentUser: (state, action: PayloadAction<User | null>) => {
       state.user = action.payload;
+      if (typeof window !== "undefined") {
+        if (action.payload) {
+          localStorage.setItem(USER_KEY, JSON.stringify(action.payload));
+        } else {
+          localStorage.removeItem(USER_KEY);
+        }
+      }
     },
     logout: (state) => {
       state.accessToken = null;
       state.refreshToken = null;
       state.user = null;
-      persistTokens(null, null);
+      persistAuth(null, null, null);
     },
   },
 });

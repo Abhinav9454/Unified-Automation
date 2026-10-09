@@ -113,7 +113,7 @@ public class AuthService {
             Role adminRole = roleRepository.findByName("ROLE_ADMIN")
                     .orElseThrow(() -> new ResourceNotFoundException("Admin role missing"));
             organization = resolveSignupOrganization(request);
-            assignedRoles.addAll(isCompanySignup(request) ? Set.of(userRole, adminRole) : Set.of(userRole));
+            assignedRoles.addAll(Set.of(userRole, adminRole));
         }
 
         User user = new User();
@@ -189,23 +189,52 @@ public class AuthService {
 
     private Organization resolveSignupOrganization(SignupRequest request) {
         if (isCompanySignup(request)) {
-            String slug = request.organizationSlug().trim().toLowerCase();
-            if (organizationRepository.existsBySlug(slug)) {
-                throw new IllegalArgumentException("Organization slug already exists");
+            String baseSlug = (request.organizationSlug() != null && !request.organizationSlug().isBlank())
+                    ? request.organizationSlug().trim()
+                    : request.organizationName().trim();
+            String slug = ensureUniqueSlug(baseSlug);
+            String name = request.organizationName().trim();
+            if (organizationRepository.existsByName(name)) {
+                name = name + " (" + slug + ")";
             }
             Organization organization = new Organization();
-            organization.setName(request.organizationName().trim());
+            organization.setName(name);
             organization.setSlug(slug);
             organization.setActive(true);
             return organizationRepository.save(organization);
         }
 
-        return organizationRepository.findBySlug("platform")
-                .orElseThrow(() -> new ResourceNotFoundException("Platform organization missing"));
+        // Auto personal workspace for the new user if no company was entered
+        String baseName = (request.firstName() != null && !request.firstName().isBlank())
+                ? request.firstName().trim() + "'s Workspace"
+                : request.username().trim() + "'s Workspace";
+        String baseSlug = request.username().trim() + "-workspace";
+        String slug = ensureUniqueSlug(baseSlug);
+        String name = baseName;
+        if (organizationRepository.existsByName(name)) {
+            name = name + " (" + slug + ")";
+        }
+        Organization organization = new Organization();
+        organization.setName(name);
+        organization.setSlug(slug);
+        organization.setActive(true);
+        return organizationRepository.save(organization);
+    }
+
+    private String ensureUniqueSlug(String base) {
+        String clean = base.toLowerCase().replaceAll("[^a-z0-9]+", "-").replaceAll("^-+|-+$", "");
+        if (clean.isBlank()) {
+            clean = "workspace";
+        }
+        String candidate = clean;
+        int counter = 1;
+        while (organizationRepository.existsBySlug(candidate)) {
+            candidate = clean + "-" + (++counter);
+        }
+        return candidate;
     }
 
     private boolean isCompanySignup(SignupRequest request) {
-        return request.organizationName() != null && !request.organizationName().isBlank()
-                && request.organizationSlug() != null && !request.organizationSlug().isBlank();
+        return request.organizationName() != null && !request.organizationName().isBlank();
     }
 }
