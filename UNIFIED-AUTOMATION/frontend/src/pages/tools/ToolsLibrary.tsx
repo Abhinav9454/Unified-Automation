@@ -1,11 +1,47 @@
-import { ApiOutlined, BranchesOutlined, ClockCircleOutlined, CodeOutlined, DatabaseOutlined, MailOutlined, SafetyCertificateOutlined, ToolOutlined } from "@ant-design/icons";
-import { Button, Card, Col, Form, Input, message, Modal, Row, Select, Space, Tag, Typography } from "antd";
+import {
+  ApiOutlined,
+  BranchesOutlined,
+  CheckCircleOutlined,
+  ClockCircleOutlined,
+  CloseCircleOutlined,
+  CodeOutlined,
+  DatabaseOutlined,
+  FileExcelOutlined,
+  GithubOutlined,
+  MailOutlined,
+  MessageOutlined,
+  PlayCircleOutlined,
+  RobotOutlined,
+  SafetyCertificateOutlined,
+  ThunderboltOutlined,
+  ToolOutlined,
+} from "@ant-design/icons";
+import {
+  Alert,
+  Button,
+  Card,
+  Col,
+  Divider,
+  Form,
+  Input,
+  message,
+  Modal,
+  Row,
+  Select,
+  Space,
+  Tag,
+  Typography,
+} from "antd";
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import { ROUTES, TOOL_CATALOG } from "../../utils/constants";
-import { useCreateToolMutation, useGetToolCatalogQuery } from "../../services/toolCatalogService";
-import type { CustomTool } from "../../types/tool";
+import {
+  useCreateToolMutation,
+  useGetToolCatalogQuery,
+  useTestToolMutation,
+} from "../../services/toolCatalogService";
+import type { CustomTool, ToolTestResponse } from "../../types/tool";
 
 const iconByType: Record<string, JSX.Element> = {
   HTTP: <ApiOutlined />,
@@ -18,6 +54,92 @@ const iconByType: Record<string, JSX.Element> = {
   TRANSFORM: <ToolOutlined />,
   APPROVAL: <SafetyCertificateOutlined />,
   NOTIFICATION: <MailOutlined />,
+  SLACK: <MessageOutlined />,
+  DISCORD: <MessageOutlined />,
+  TELEGRAM: <MessageOutlined />,
+  GITHUB: <GithubOutlined />,
+  GOOGLE_SHEETS: <FileExcelOutlined />,
+  AI_PROMPT: <RobotOutlined />,
+  AI_SUMMARIZE: <RobotOutlined />,
+  AI_EXTRACT: <RobotOutlined />,
+};
+
+const DEFAULT_TEST_CONFIGS: Record<string, { config: string; payload: string }> = {
+  HTTP: {
+    config: JSON.stringify({ url: "https://httpbin.org/get", method: "GET" }, null, 2),
+    payload: JSON.stringify({ source: "sandbox-playground" }, null, 2),
+  },
+  AI_PROMPT: {
+    config: JSON.stringify({ prompt: "Reply with a one-sentence friendly greeting for an automation engineer." }, null, 2),
+    payload: JSON.stringify({ user: "Engineer" }, null, 2),
+  },
+  AI_SUMMARIZE: {
+    config: JSON.stringify({ textToSummarize: "Unified Automation provides seamless DAG orchestration, webhook gateways, and multi-tenant enterprise workflow capabilities across modern cloud systems." }, null, 2),
+    payload: "{}",
+  },
+  AI_EXTRACT: {
+    config: JSON.stringify({ text: "Invoice #UA-9842 with total amount $1,450.00 for Acme Corp.", fields: ["invoiceId", "amount", "company"] }, null, 2),
+    payload: "{}",
+  },
+  EMAIL: {
+    config: JSON.stringify({ to: "sandbox-test@example.com", subject: "Workflow Tool Test", template: "This is a live test from Unified Automation Tool Sandbox." }, null, 2),
+    payload: "{}",
+  },
+  CONDITION: {
+    config: JSON.stringify({ path: "status", equals: "active" }, null, 2),
+    payload: JSON.stringify({ status: "active", user: "dev_lead" }, null, 2),
+  },
+  TRANSFORM: {
+    config: JSON.stringify({ template: "Order for {{input.customer}} is ready!" }, null, 2),
+    payload: JSON.stringify({ customer: "Acme Corp" }, null, 2),
+  },
+  SLACK: {
+    config: JSON.stringify({ webhookUrl: "https://hooks.slack.com/services/test/mock", channel: "#general", message: "Hello team! Test notification from Unified Automation." }, null, 2),
+    payload: "{}",
+  },
+  DISCORD: {
+    config: JSON.stringify({ webhookUrl: "https://discord.com/api/webhooks/test/mock", content: "🚀 Automated release triggered successfully." }, null, 2),
+    payload: "{}",
+  },
+  TELEGRAM: {
+    config: JSON.stringify({ chatId: "12345678", text: "Alert: Workflow threshold reached." }, null, 2),
+    payload: "{}",
+  },
+  GITHUB: {
+    config: JSON.stringify({ owner: "unified-automation", repo: "core", title: "Automated issue report" }, null, 2),
+    payload: "{}",
+  },
+  GOOGLE_SHEETS: {
+    config: JSON.stringify({ spreadsheetId: "sheet_demo_123", values: ["2026-10-09", "Sandbox Run", "Passed"] }, null, 2),
+    payload: "{}",
+  },
+  DELAY: {
+    config: JSON.stringify({ durationSeconds: 1 }, null, 2),
+    payload: "{}",
+  },
+  SCRIPT: {
+    config: JSON.stringify({ language: "javascript", script: "return { success: true, timestamp: Date.now() };" }, null, 2),
+    payload: "{}",
+  },
+  DATABASE: {
+    config: JSON.stringify({ operation: "SELECT", table: "users" }, null, 2),
+    payload: "{}",
+  },
+  NOTIFICATION: {
+    config: JSON.stringify({ channel: "email", message: "System status: Healthy" }, null, 2),
+    payload: "{}",
+  },
+  CUSTOM_TOOL: {
+    config: JSON.stringify({ mode: "sandbox", echo: true }, null, 2),
+    payload: JSON.stringify({ data: "sample_input" }, null, 2),
+  },
+};
+
+type ActiveTestTarget = {
+  title: string;
+  type: string;
+  description?: string;
+  defaultConfig?: string | null;
 };
 
 export default function ToolsLibrary() {
@@ -26,7 +148,13 @@ export default function ToolsLibrary() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [form] = Form.useForm();
   const { data: customTools } = useGetToolCatalogQuery();
-  const [createTool, { isLoading }] = useCreateToolMutation();
+  const [createTool, { isLoading: isCreating }] = useCreateToolMutation();
+  const [testTool, { isLoading: isTesting }] = useTestToolMutation();
+
+  const [activePlaygroundTool, setActivePlaygroundTool] = useState<ActiveTestTarget | null>(null);
+  const [testConfigText, setTestConfigText] = useState("");
+  const [testPayloadText, setTestPayloadText] = useState("");
+  const [testResult, setTestResult] = useState<ToolTestResponse | null>(null);
 
   const existingCategoryOptions = useMemo(
     () => Array.from(new Set(TOOL_CATALOG.map((group) => group.category))).map((category) => ({ label: category, value: category })),
@@ -47,8 +175,58 @@ export default function ToolsLibrary() {
       message.success("Custom SaaS tool added successfully.");
       form.resetFields();
       setIsModalOpen(false);
-    } catch (error) {
+    } catch {
       message.error("Unable to add tool. Please check your values and try again.");
+    }
+  };
+
+  const handleOpenPlayground = (tool: { title?: string; name?: string; type: string; description?: string | null; defaultConfig?: string | null }) => {
+    const title = tool.title || tool.name || tool.type;
+    const defaultData = DEFAULT_TEST_CONFIGS[tool.type] || {
+      config: tool.defaultConfig || "{}",
+      payload: "{}",
+    };
+
+    setActivePlaygroundTool({
+      title,
+      type: tool.type,
+      description: tool.description || undefined,
+      defaultConfig: tool.defaultConfig,
+    });
+    setTestConfigText(tool.defaultConfig || defaultData.config);
+    setTestPayloadText(defaultData.payload);
+    setTestResult(null);
+  };
+
+  const handleExecuteTest = async () => {
+    if (!activePlaygroundTool) return;
+    try {
+      const response = await testTool({
+        type: activePlaygroundTool.type,
+        config: testConfigText,
+        inputPayload: testPayloadText,
+      }).unwrap();
+      if (response.data) {
+        setTestResult(response.data);
+        if (response.data.success) {
+          message.success(`${activePlaygroundTool.title} executed successfully in ${response.data.durationMs}ms`);
+        } else {
+          message.warning(`Execution failed: ${response.data.errorMessage}`);
+        }
+      }
+    } catch (err: unknown) {
+      const errorMsg = (err as { data?: { message?: string } })?.data?.message || "Execution test failed. Check JSON format.";
+      message.error(errorMsg);
+    }
+  };
+
+  const formatOutput = (raw?: string | null) => {
+    if (!raw) return "No output returned.";
+    try {
+      const parsed = JSON.parse(raw);
+      return JSON.stringify(parsed, null, 2);
+    } catch {
+      return raw;
     }
   };
 
@@ -58,11 +236,11 @@ export default function ToolsLibrary() {
         <span className="saas-kicker">Native tool library</span>
         <Typography.Title level={1} className="saas-hero-title">Build automations from product-ready blocks</Typography.Title>
         <Typography.Paragraph className="saas-hero-copy">
-          These are first-party automation tools for your own SaaS: triggers, logic, data shaping, communication, approvals, and backend actions.
+          These are first-party automation tools for your SaaS: triggers, logic, data shaping, communication, AI intelligence, and app integrations. Test any tool live in sandbox before putting it into workflows.
         </Typography.Paragraph>
         <div className="saas-hero-actions">
-          <Button type="primary" size="large" onClick={() => navigate("/workflows/new")}>Open Workflow Designer</Button>
-          <Button size="large" onClick={() => navigate("/templates")}>Browse Templates</Button>
+          <Button type="primary" size="large" onClick={() => navigate(ROUTES.workflowNew)}>Open Workflow Designer</Button>
+          <Button size="large" onClick={() => navigate(ROUTES.templates)}>Browse Templates</Button>
           {isAdmin && (
             <Button type="default" size="large" onClick={() => setIsModalOpen(true)}>
               Add SaaS Tool
@@ -72,7 +250,7 @@ export default function ToolsLibrary() {
       </div>
 
       {[...TOOL_CATALOG].map((group) => (
-        <div key={group.category} style={{ marginBottom: 22 }}>
+        <div key={group.category} style={{ marginBottom: 28 }}>
           <Typography.Title level={3}>{group.category}</Typography.Title>
           <Row gutter={[16, 16]}>
             {group.tools.map((tool) => (
@@ -80,19 +258,38 @@ export default function ToolsLibrary() {
                 <Card
                   className="template-card"
                   hoverable
-                  onClick={() => navigate(ROUTES.workflowNew)}
-                  style={{ cursor: "pointer", display: "flex", flexDirection: "column" }}
+                  style={{ display: "flex", flexDirection: "column", height: "100%" }}
                 >
                   <div className="template-icon">{iconByType[tool.type] ?? <ToolOutlined />}</div>
                   <Space wrap style={{ marginBottom: 8 }}>
                     <Tag color="green">{tool.type}</Tag>
                     <Tag>Native</Tag>
                   </Space>
-                  <Typography.Title level={4}>{tool.title}</Typography.Title>
-                  <Typography.Paragraph style={{ flex: 1 }}>{tool.description}</Typography.Paragraph>
-                  <Button type="link" style={{ padding: 0, fontWeight: 600 }}>
-                    Use in Workflow →
-                  </Button>
+                  <Typography.Title level={4} style={{ marginBottom: 4 }}>{tool.title}</Typography.Title>
+                  <Typography.Paragraph style={{ flex: 1, color: "var(--text-secondary)" }}>
+                    {tool.description}
+                  </Typography.Paragraph>
+                  <Divider style={{ margin: "12px 0" }} />
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <Button
+                      type="default"
+                      size="small"
+                      icon={<PlayCircleOutlined />}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleOpenPlayground(tool);
+                      }}
+                    >
+                      Test Sandbox
+                    </Button>
+                    <Button
+                      type="link"
+                      style={{ padding: 0, fontWeight: 600 }}
+                      onClick={() => navigate(ROUTES.workflowNew)}
+                    >
+                      Use in Flow →
+                    </Button>
+                  </div>
                 </Card>
               </Col>
             ))}
@@ -101,7 +298,7 @@ export default function ToolsLibrary() {
       ))}
 
       {customGroups.length > 0 && (
-        <div style={{ marginBottom: 22 }}>
+        <div style={{ marginBottom: 28 }}>
           <Typography.Title level={3}>Custom SaaS Tools</Typography.Title>
           {customGroups.map((group) => (
             <div key={group.category} style={{ marginBottom: 18 }}>
@@ -112,19 +309,38 @@ export default function ToolsLibrary() {
                     <Card
                       className="template-card"
                       hoverable
-                      onClick={() => navigate(ROUTES.workflowNew)}
-                      style={{ cursor: "pointer", display: "flex", flexDirection: "column" }}
+                      style={{ display: "flex", flexDirection: "column", height: "100%" }}
                     >
                       <div className="template-icon">{iconByType[tool.type] ?? <ToolOutlined />}</div>
                       <Space wrap style={{ marginBottom: 8 }}>
                         <Tag color="blue">{tool.type}</Tag>
                         <Tag>Custom</Tag>
                       </Space>
-                      <Typography.Title level={4}>{tool.name}</Typography.Title>
-                      <Typography.Paragraph style={{ flex: 1 }}>{tool.description ?? "Custom tool definition created for your workspace."}</Typography.Paragraph>
-                      <Button type="link" style={{ padding: 0, fontWeight: 600 }}>
-                        Use in Workflow →
-                      </Button>
+                      <Typography.Title level={4} style={{ marginBottom: 4 }}>{tool.name}</Typography.Title>
+                      <Typography.Paragraph style={{ flex: 1, color: "var(--text-secondary)" }}>
+                        {tool.description ?? "Custom tool definition created for your workspace."}
+                      </Typography.Paragraph>
+                      <Divider style={{ margin: "12px 0" }} />
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                        <Button
+                          type="default"
+                          size="small"
+                          icon={<PlayCircleOutlined />}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleOpenPlayground(tool);
+                          }}
+                        >
+                          Test Sandbox
+                        </Button>
+                        <Button
+                          type="link"
+                          style={{ padding: 0, fontWeight: 600 }}
+                          onClick={() => navigate(ROUTES.workflowNew)}
+                        >
+                          Use in Flow →
+                        </Button>
+                      </div>
                     </Card>
                   </Col>
                 ))}
@@ -134,6 +350,140 @@ export default function ToolsLibrary() {
         </div>
       )}
 
+      {/* Interactive Tool Sandbox Playground Modal */}
+      <Modal
+        open={!!activePlaygroundTool}
+        title={
+          activePlaygroundTool && (
+            <Space align="center">
+              <ThunderboltOutlined style={{ color: "var(--primary-color, #1677ff)", fontSize: 18 }} />
+              <span>Tool Sandbox Playground: <strong>{activePlaygroundTool.title}</strong></span>
+              <Tag color="blue">{activePlaygroundTool.type}</Tag>
+            </Space>
+          )
+        }
+        width={760}
+        onCancel={() => {
+          setActivePlaygroundTool(null);
+          setTestResult(null);
+        }}
+        footer={[
+          <Button key="close" onClick={() => setActivePlaygroundTool(null)}>
+            Close
+          </Button>,
+          <Button
+            key="use"
+            type="default"
+            onClick={() => {
+              setActivePlaygroundTool(null);
+              navigate(ROUTES.workflowNew);
+            }}
+          >
+            Create Workflow with Tool
+          </Button>,
+          <Button
+            key="run"
+            type="primary"
+            icon={<PlayCircleOutlined />}
+            loading={isTesting}
+            onClick={handleExecuteTest}
+          >
+            Run Sandbox Execution
+          </Button>,
+        ]}
+      >
+        {activePlaygroundTool && (
+          <div>
+            <Typography.Paragraph type="secondary" style={{ marginBottom: 16 }}>
+              {activePlaygroundTool.description ?? "Execute this tool in an isolated sandbox environment. Verifies configuration formatting, parameter substitution, and external provider dispatch."}
+            </Typography.Paragraph>
+
+            <Row gutter={[16, 16]}>
+              <Col span={24}>
+                <Typography.Text strong>Tool Configuration (JSON):</Typography.Text>
+                <Input.TextArea
+                  rows={6}
+                  value={testConfigText}
+                  onChange={(e) => setTestConfigText(e.target.value)}
+                  style={{
+                    fontFamily: "monospace",
+                    fontSize: 13,
+                    marginTop: 6,
+                    backgroundColor: "rgba(0,0,0,0.02)",
+                  }}
+                  placeholder='{"url": "https://api.example.com", "method": "GET"}'
+                />
+              </Col>
+              <Col span={24}>
+                <Typography.Text strong>Simulated Input Payload (JSON):</Typography.Text>
+                <Typography.Text type="secondary" style={{ display: "block", fontSize: 12 }}>
+                  Simulates data from upstream trigger or previous node step (accessible via {"{{input}}"} in template strings).
+                </Typography.Text>
+                <Input.TextArea
+                  rows={3}
+                  value={testPayloadText}
+                  onChange={(e) => setTestPayloadText(e.target.value)}
+                  style={{
+                    fontFamily: "monospace",
+                    fontSize: 13,
+                    marginTop: 6,
+                    backgroundColor: "rgba(0,0,0,0.02)",
+                  }}
+                  placeholder='{"event": "user.signup", "id": 101}'
+                />
+              </Col>
+            </Row>
+
+            {testResult && (
+              <div style={{ marginTop: 20 }}>
+                <Divider style={{ margin: "16px 0" }}>Execution Result</Divider>
+                <div style={{ marginBottom: 12, display: "flex", gap: 10, alignItems: "center" }}>
+                  <Tag
+                    color={testResult.success ? "success" : "error"}
+                    icon={testResult.success ? <CheckCircleOutlined /> : <CloseCircleOutlined />}
+                    style={{ fontSize: 13, padding: "2px 8px" }}
+                  >
+                    {testResult.status}
+                  </Tag>
+                  <Tag color="default">Duration: {testResult.durationMs}ms</Tag>
+                </div>
+
+                {testResult.errorMessage && (
+                  <Alert
+                    type="error"
+                    showIcon
+                    message="Sandbox Execution Error"
+                    description={testResult.errorMessage}
+                    style={{ marginBottom: 12 }}
+                  />
+                )}
+
+                {testResult.output && (
+                  <div>
+                    <Typography.Text strong>Output Data:</Typography.Text>
+                    <pre
+                      style={{
+                        marginTop: 6,
+                        padding: 12,
+                        borderRadius: 6,
+                        backgroundColor: "#1e1e1e",
+                        color: "#a9b7c6",
+                        fontSize: 12,
+                        maxHeight: 240,
+                        overflowY: "auto",
+                      }}
+                    >
+                      {formatOutput(testResult.output)}
+                    </pre>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </Modal>
+
+      {/* Create SaaS Tool Modal */}
       <Modal
         open={isModalOpen}
         title="Add SaaS Tool"
@@ -168,7 +518,7 @@ export default function ToolsLibrary() {
           </Form.Item>
           <Form.Item>
             <Space>
-              <Button type="primary" htmlType="submit" loading={isLoading}>
+              <Button type="primary" htmlType="submit" loading={isCreating}>
                 Save tool
               </Button>
               <Button onClick={() => setIsModalOpen(false)}>Cancel</Button>

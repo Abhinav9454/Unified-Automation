@@ -1,4 +1,5 @@
-import { App, Button, Card, Col, Collapse, Input, InputNumber, Modal, Row, Select, Space, Table, Tag, Typography, Upload } from "antd";
+import { App, Button, Card, Col, Collapse, Divider, Input, InputNumber, Modal, Row, Select, Space, Table, Tag, Typography, Upload } from "antd";
+
 import {
   ApiOutlined,
   BranchesOutlined,
@@ -45,6 +46,7 @@ import ReactFlow, {
 import "reactflow/dist/style.css";
 import {
   useCreateWorkflowMutation,
+  useGenerateWorkflowAiMutation,
   useGetWorkflowQuery,
   useGetWorkflowVersionsQuery,
   useGetWorkflowWebhookQuery,
@@ -52,9 +54,11 @@ import {
   useUpdateWorkflowMutation,
 } from "../../services/workflowService";
 import { useGetToolCatalogQuery } from "../../services/toolCatalogService";
-import type { WorkflowFormValues, WorkflowNodeData, WorkflowStatus, WorkflowTestNodeResult } from "../../types/workflow";
+import type { WorkflowAiGenerateResponse, WorkflowFormValues, WorkflowNodeData, WorkflowStatus, WorkflowTestNodeResult } from "../../types/workflow";
+
 import { ROUTES, TOOL_CATALOG } from "../../utils/constants";
 import { workflowSchema } from "../../utils/validators";
+import { FieldMappingEditor } from "../../components/workflow/FieldMappingEditor";
 
 const initialNodes: Node<WorkflowNodeData>[] = [
   { id: "start", position: { x: 120, y: 120 }, data: { label: "Start", type: "WEBHOOK" }, type: "automation" },
@@ -393,6 +397,7 @@ export default function WorkflowDesigner() {
   const [createWorkflow, { isLoading: creating }] = useCreateWorkflowMutation();
   const [updateWorkflow, { isLoading: updating }] = useUpdateWorkflowMutation();
   const [restoreVersion, { isLoading: restoring }] = useRestoreWorkflowVersionMutation();
+  const [generateWorkflowAi, { isLoading: isGeneratingAi }] = useGenerateWorkflowAiMutation();
   const [nodes, setNodes, onNodesChange] = useNodesState<WorkflowNodeData>(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge[]>([]);
   const { data: webhook } = useGetWorkflowWebhookQuery(workflowId!, {
@@ -404,6 +409,7 @@ export default function WorkflowDesigner() {
   const [debugOpen, setDebugOpen] = useState(false);
   const [autosaveStatus, setAutosaveStatus] = useState("Manual save");
   const latestValuesRef = useRef<WorkflowFormValues | null>(null);
+  const setFieldValueRef = useRef<((field: string, value: unknown) => void) | null>(null);
   const lastSavedSnapshotRef = useRef<string>("");
   const autosavingRef = useRef(false);
   const nodeTypes = useMemo(() => ({ automation: AutomationNode }), []);
@@ -589,6 +595,50 @@ export default function WorkflowDesigner() {
     }
   };
 
+  const [isAiModalOpen, setIsAiModalOpen] = useState(false);
+  const [aiPrompt, setAiPrompt] = useState("");
+  const [aiResult, setAiResult] = useState<WorkflowAiGenerateResponse | null>(null);
+
+  const handleGenerateAi = async () => {
+    if (!aiPrompt.trim()) {
+      message.warning("Please describe what workflow you would like to generate.");
+      return;
+    }
+    try {
+      const response = await generateWorkflowAi({ prompt: aiPrompt.trim() }).unwrap();
+      if (response.data) {
+        setAiResult(response.data);
+        message.success("AI Workflow designed successfully!");
+      }
+    } catch {
+      message.error("Failed to generate workflow. Please try again.");
+    }
+  };
+
+  const handleApplyAiWorkflow = () => {
+    if (!aiResult) return;
+    try {
+      const parsed = JSON.parse(aiResult.definition) as { nodes: Node<WorkflowNodeData>[]; edges: Edge[] };
+      if (Array.isArray(parsed.nodes) && parsed.nodes.length > 0) {
+        setNodes(parsed.nodes.map((node) => ({ ...node, type: "automation" })));
+        setEdges(parsed.edges ?? []);
+        setSelectedNodeId(parsed.nodes[0].id);
+        if (setFieldValueRef.current) {
+          setFieldValueRef.current("name", aiResult.name);
+          if (aiResult.description) {
+            setFieldValueRef.current("description", aiResult.description);
+          }
+        }
+        message.success(`Applied ${parsed.nodes.length} nodes to canvas!`);
+        setIsAiModalOpen(false);
+        setAiResult(null);
+      }
+    } catch {
+      message.error("Failed to parse generated workflow definition.");
+    }
+  };
+
+
   const selectedNode = nodes.find((node) => node.id === selectedNodeId);
   const updateSelectedNode = (updates: Partial<WorkflowNodeData>) => {
     setNodes((items) => items.map((node) => (
@@ -603,7 +653,7 @@ export default function WorkflowDesigner() {
   };
 
   const renderConfigForm = () => {
-    if (!selectedNode || selectedNode.id === "start") {
+    if (!selectedNode) {
       return null;
     }
 
@@ -721,16 +771,34 @@ export default function WorkflowDesigner() {
         return <Space direction="vertical" style={{ width: "100%" }}>{numberField("workflowId", "Child workflow ID")}</Space>;
       case "WEBHOOK":
         return (
-          <Space direction="vertical" style={{ width: "100%" }}>
+          <Space direction="vertical" style={{ width: "100%" }} size="middle">
             <div>
-              <Typography.Text type="secondary">Method</Typography.Text>
+              <Typography.Text type="secondary">Inbound HTTP Method</Typography.Text>
               <Select
                 value={String(selectedConfig.method ?? "POST")}
                 onChange={(value) => updateSelectedConfigField("method", value)}
-                options={["POST", "PUT"].map((value) => ({ label: value, value }))}
+                options={["POST", "PUT", "PATCH", "GET"].map((value) => ({ label: value, value }))}
                 style={{ width: "100%" }}
               />
             </div>
+            <FieldMappingEditor
+              rules={Array.isArray(selectedConfig.fieldMappings) ? selectedConfig.fieldMappings : []}
+              onChange={(newRules) => updateSelectedConfigField("fieldMappings", newRules)}
+              title="Webhook Field Transformer"
+              subtitle="Map incoming JSON fields to normalized variables for downstream nodes"
+            />
+          </Space>
+        );
+      case "TRANSFORM":
+        return (
+          <Space direction="vertical" style={{ width: "100%" }} size="middle">
+            {textField("path", "Scope Path (Optional)", "e.g. data or items[0]")}
+            <FieldMappingEditor
+              rules={Array.isArray(selectedConfig.fieldMappings) ? selectedConfig.fieldMappings : []}
+              onChange={(newRules) => updateSelectedConfigField("fieldMappings", newRules)}
+              title="Transform & Field Mappings"
+              subtitle="Restructure input data into new target field names and types"
+            />
           </Space>
         );
       case "AI_PROMPT":
@@ -898,6 +966,7 @@ export default function WorkflowDesigner() {
         {({ handleChange, handleSubmit, setFieldValue, values }) => (
           (() => {
             latestValuesRef.current = values;
+            setFieldValueRef.current = setFieldValue;
             return (
           <form onSubmit={handleSubmit}>
             <Row gutter={[16, 16]}>
@@ -915,6 +984,18 @@ export default function WorkflowDesigner() {
                       Save Workflow
                     </Button>
                     <Space wrap>
+                      <Button
+                        type="primary"
+                        icon={<RobotOutlined />}
+                        style={{
+                          background: "linear-gradient(135deg, #6366f1 0%, #a855f7 100%)",
+                          borderColor: "transparent",
+                          fontWeight: 600,
+                        }}
+                        onClick={() => setIsAiModalOpen(true)}
+                      >
+                        AI Copilot
+                      </Button>
                       <Button icon={<PlayCircleOutlined />} onClick={runTest}>
                         Test Run
                       </Button>
@@ -1019,7 +1100,6 @@ export default function WorkflowDesigner() {
                       <Input.TextArea
                         rows={7}
                         value={selectedNode.data.config ?? "{}"}
-                        disabled={selectedNode.id === "start"}
                         onChange={(event) => updateSelectedNode({ config: event.target.value })}
                         placeholder='{"url":"https://api.example.com"}'
                       />
@@ -1042,7 +1122,21 @@ export default function WorkflowDesigner() {
                   }
                   extra={
                     <Space>
+                      <Button
+                        size="small"
+                        type="primary"
+                        icon={<RobotOutlined />}
+                        style={{
+                          background: "linear-gradient(135deg, #6366f1 0%, #a855f7 100%)",
+                          borderColor: "transparent",
+                          fontWeight: 600,
+                        }}
+                        onClick={() => setIsAiModalOpen(true)}
+                      >
+                        AI Copilot
+                      </Button>
                       <Input
+
                         allowClear
                         placeholder="Filter tools..."
                         prefix={<SearchOutlined />}
@@ -1131,6 +1225,132 @@ export default function WorkflowDesigner() {
           ]}
         />
       </Modal>
+
+      {/* AI Workflow Copilot Modal */}
+      <Modal
+        title={
+          <Space align="center">
+            <RobotOutlined style={{ color: "#8b5cf6", fontSize: 20 }} />
+            <span style={{ fontWeight: 600 }}>AI Workflow Copilot</span>
+            <Tag color="purple">Gemini Powered</Tag>
+          </Space>
+        }
+        open={isAiModalOpen}
+        onCancel={() => setIsAiModalOpen(false)}
+        width={720}
+        footer={[
+          <Button key="close" onClick={() => setIsAiModalOpen(false)}>
+            Cancel
+          </Button>,
+          aiResult && (
+            <Button
+              key="apply"
+              type="primary"
+              icon={<ThunderboltOutlined />}
+              style={{
+                background: "linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)",
+                borderColor: "transparent",
+              }}
+              onClick={handleApplyAiWorkflow}
+            >
+              Apply to Canvas
+            </Button>
+          ),
+          <Button
+            key="generate"
+            type={aiResult ? "default" : "primary"}
+            icon={<RobotOutlined />}
+            loading={isGeneratingAi}
+            onClick={handleGenerateAi}
+          >
+            {aiResult ? "Regenerate" : "Generate Workflow"}
+          </Button>,
+        ]}
+      >
+        <Typography.Paragraph type="secondary">
+          Describe the automation you want to create in natural language. Gemini AI will configure the trigger, logic, app connectors, and pipeline connections into a production-ready DAG.
+        </Typography.Paragraph>
+
+        <Typography.Text strong>Describe your workflow:</Typography.Text>
+        <Input.TextArea
+          rows={4}
+          value={aiPrompt}
+          onChange={(e) => setAiPrompt(e.target.value)}
+          placeholder="e.g. When a Stripe webhook arrives, extract customer name and amount using Gemini AI, notify #sales channel in Slack, and send a confirmation email."
+          style={{ marginTop: 6, marginBottom: 12 }}
+          onPressEnter={(e) => {
+            if (e.ctrlKey || e.metaKey) {
+              void handleGenerateAi();
+            }
+          }}
+        />
+
+        <div style={{ marginBottom: 16 }}>
+          <Typography.Text type="secondary" style={{ fontSize: 12, display: "block", marginBottom: 6 }}>
+            Or pick an example prompt:
+          </Typography.Text>
+          <Space wrap size={[6, 6]}>
+            {[
+              "Stripe webhook -> Gemini AI triage -> Slack alert",
+              "Daily 9 AM cron -> Fetch API -> Append to Google Sheets",
+              "GitHub webhook -> Extract bug title with AI -> Discord notify",
+              "Customer form webhook -> Send auto email reply -> Slack alert",
+            ].map((example) => (
+              <Tag
+                key={example}
+                style={{ cursor: "pointer", padding: "3px 8px", borderRadius: 12 }}
+                onClick={() => setAiPrompt(example)}
+              >
+                💡 {example}
+              </Tag>
+            ))}
+          </Space>
+        </div>
+
+        {aiResult && (
+          <Card
+            size="small"
+            style={{
+              marginTop: 16,
+              borderRadius: 8,
+              border: "1px solid #c7d2fe",
+              background: "rgba(99, 102, 241, 0.04)",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 8 }}>
+              <div>
+                <Typography.Title level={5} style={{ margin: 0, color: "#4338ca" }}>
+                  {aiResult.name}
+                </Typography.Title>
+                <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+                  {aiResult.description}
+                </Typography.Text>
+              </div>
+              <Space>
+                <Tag color="blue">{aiResult.nodeCount} Nodes</Tag>
+                <Tag color="cyan">{aiResult.edgeCount} Edges</Tag>
+              </Space>
+            </div>
+
+            <Divider style={{ margin: "8px 0" }} />
+
+            <Typography.Text strong style={{ fontSize: 12 }}>
+              Generated Pipeline Steps:
+            </Typography.Text>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6, alignItems: "center" }}>
+              {aiResult.suggestedSteps.map((step, idx) => (
+                <span key={step} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                  <Tag color="purple" style={{ margin: 0 }}>
+                    {idx + 1}. {step}
+                  </Tag>
+                  {idx < aiResult.suggestedSteps.length - 1 && <span style={{ color: "#9ca3af" }}>→</span>}
+                </span>
+              ))}
+            </div>
+          </Card>
+        )}
+      </Modal>
     </div>
+
   );
 }

@@ -1,14 +1,18 @@
-import { RobotOutlined, SendOutlined } from "@ant-design/icons";
+import { RobotOutlined, SendOutlined, ThunderboltOutlined, AppstoreOutlined, ToolOutlined } from "@ant-design/icons";
 import { App, Button, Card, Input, Space, Tag, Typography } from "antd";
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAskAssistantMutation } from "../../services/chatService";
 import type { ChatHistoryMessage, ChatMessage } from "../../types/chat";
+import { ROUTES } from "../../utils/constants";
 
 const starterSuggestions = ["Create a workflow", "Use an API key", "Fix a 403 error", "Export reports"];
 
 export function ChatBot() {
+  const navigate = useNavigate();
   const { message } = App.useApp();
   const [open, setOpen] = useState(false);
+
   const [input, setInput] = useState("");
   const [askAssistant, { isLoading }] = useAskAssistantMutation();
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -130,9 +134,23 @@ export function ChatBot() {
               <div key={chat.id} className={`chatbot-message chatbot-message-${chat.role}`}>
                 {renderMarkdown(chat.content)}
                 {chat.suggestions?.length ? (
-                  <Space wrap>
+                  <Space wrap style={{ marginTop: 6 }}>
                     {chat.suggestions.map((suggestion) => (
-                      <Tag className="chatbot-suggestion" key={suggestion} onClick={() => sendMessage(suggestion)}>
+                      <Tag
+                        className="chatbot-suggestion"
+                        key={suggestion}
+                        onClick={() => {
+                          if (suggestion.toLowerCase().includes("template")) {
+                            setOpen(false);
+                            navigate(ROUTES.templates);
+                          } else if (suggestion.toLowerCase().includes("create a workflow")) {
+                            setOpen(false);
+                            navigate(ROUTES.workflowNew);
+                          } else {
+                            sendMessage(suggestion);
+                          }
+                        }}
+                      >
                         {suggestion}
                       </Tag>
                     ))}
@@ -141,6 +159,43 @@ export function ChatBot() {
               </div>
             ))}
           </div>
+
+          <div style={{ padding: "6px 0 8px", display: "flex", gap: 6, flexWrap: "wrap", borderTop: "1px solid var(--border-color, #f0f0f0)" }}>
+            <Button
+              size="small"
+              type="dashed"
+              icon={<ThunderboltOutlined style={{ color: "#6366f1" }} />}
+              onClick={() => {
+                setOpen(false);
+                navigate(ROUTES.workflowNew);
+              }}
+            >
+              AI Workflow
+            </Button>
+            <Button
+              size="small"
+              type="dashed"
+              icon={<AppstoreOutlined style={{ color: "#10b981" }} />}
+              onClick={() => {
+                setOpen(false);
+                navigate(ROUTES.templates);
+              }}
+            >
+              Templates
+            </Button>
+            <Button
+              size="small"
+              type="dashed"
+              icon={<ToolOutlined style={{ color: "#f59e0b" }} />}
+              onClick={() => {
+                setOpen(false);
+                navigate(ROUTES.tools);
+              }}
+            >
+              Sandbox Tools
+            </Button>
+          </div>
+
           <Space.Compact style={{ width: "100%" }}>
             <Input
               value={input}
@@ -157,5 +212,6 @@ export function ChatBot() {
       )}
       <Button className="chatbot-launcher" type="primary" shape="circle" size="large" icon={<RobotOutlined />} onClick={() => setOpen((value) => !value)} />
     </>
+
   );
 }

@@ -1,5 +1,5 @@
-import { AppstoreAddOutlined, CopyOutlined, DeleteOutlined, DownloadOutlined, DownOutlined, EditOutlined, EyeOutlined, FileSearchOutlined, InboxOutlined, PlayCircleOutlined, PlusOutlined, SafetyCertificateOutlined, SendOutlined, UploadOutlined } from "@ant-design/icons";
-import { App, Button, Dropdown, Empty, Input, Modal, Space, Table, Tag, Timeline, Typography, Upload } from "antd";
+import { AppstoreAddOutlined, CheckCircleOutlined, CopyOutlined, DeleteOutlined, DownloadOutlined, DownOutlined, EditOutlined, EyeOutlined, FileSearchOutlined, FileTextOutlined, InboxOutlined, PlayCircleOutlined, PlusOutlined, SafetyCertificateOutlined, SendOutlined, UploadOutlined } from "@ant-design/icons";
+import { App, Button, Card, Dropdown, Empty, Input, Modal, Segmented, Space, Table, Tag, Timeline, Typography, Upload } from "antd";
 import type { MenuProps } from "antd";
 import type { UploadProps } from "antd";
 import { useState } from "react";
@@ -13,7 +13,9 @@ import {
   useExecuteWorkflowMutation,
   useGetWorkflowsQuery,
   useUpdateWorkflowStatusMutation,
-  useCreateWorkflowMutation,
+  useLazyExportWorkflowQuery,
+  useExportWorkflowBatchMutation,
+  useImportWorkflowBundleMutation,
 } from "../../services/workflowService";
 import type { Workflow, WorkflowExecutionEvent, WorkflowExecutionResult, WorkflowStatus } from "../../types/workflow";
 import { ROUTES } from "../../utils/constants";
@@ -24,7 +26,9 @@ export default function WorkflowList() {
   const navigate = useNavigate();
   const { message, modal } = App.useApp();
   const { data, isFetching } = useGetWorkflowsQuery();
-  const [createWorkflow, { isLoading: importing }] = useCreateWorkflowMutation();
+  const [triggerExportSingle] = useLazyExportWorkflowQuery();
+  const [exportBatch, { isLoading: exportingBatch }] = useExportWorkflowBatchMutation();
+  const [importWorkflowBundle, { isLoading: importingBundle }] = useImportWorkflowBundleMutation();
   const [deleteWorkflow] = useDeleteWorkflowMutation();
   const [duplicateWorkflow, { isLoading: duplicating }] = useDuplicateWorkflowMutation();
   const [executeWorkflow] = useExecuteWorkflowMutation();
@@ -35,6 +39,9 @@ export default function WorkflowList() {
   const [lastExecution, setLastExecution] = useState<WorkflowExecutionResult | null>(null);
   const [executionEvents, setExecutionEvents] = useState<WorkflowExecutionEvent[]>([]);
   const [importModalOpen, setImportModalOpen] = useState(false);
+  const [importTab, setImportTab] = useState<"file" | "paste">("file");
+  const [pasteJson, setPasteJson] = useState("");
+  const [parsedPreview, setParsedPreview] = useState<{ count: number; titles: string[]; raw: unknown } | null>(null);
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
   const [requestModalOpen, setRequestModalOpen] = useState(false);
   const [selectedWorkflowForRequest, setSelectedWorkflowForRequest] = useState<Workflow | null>(null);
@@ -170,47 +177,104 @@ export default function WorkflowList() {
       onClick: () => changeStatus(workflow.id, status),
     }));
 
-  const exportWorkflow = (workflow: Workflow) => {
-    const payload = {
-      exportedAt: new Date().toISOString(),
-      source: "UNIFIED-AUTOMATION",
-      name: workflow.name,
-      description: workflow.description,
-      status: workflow.status,
-      definition: workflow.definition ? JSON.parse(workflow.definition) : { nodes: [], edges: [] },
-    };
-    const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `${workflow.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "workflow"}-model.json`;
-    link.click();
-    URL.revokeObjectURL(url);
-    message.success("Workflow model exported");
+  const handleExportSingle = async (workflow: Workflow) => {
+    try {
+      const res = await triggerExportSingle(workflow.id).unwrap();
+      const payload = res.data;
+      const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${workflow.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "workflow"}-blueprint.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+      message.success(`Exported "${workflow.name}" blueprint`);
+    } catch {
+      message.error("Failed to export workflow blueprint");
+    }
   };
 
-  const importProps: UploadProps = {
-    accept: "application/json,.json",
-    maxCount: 1,
-    showUploadList: false,
-    beforeUpload: async (file) => {
-      try {
-        const text = await file.text();
-        const parsed = JSON.parse(text);
-        const definition = parsed.definition ?? parsed;
-        const response = await createWorkflow({
-          name: parsed.name ? `${parsed.name} Import` : "Imported Workflow",
-          description: parsed.description ?? "Imported automation model",
-          status: "DRAFT",
-          definition: JSON.stringify(definition, null, 2),
-        }).unwrap();
-        message.success("Workflow model imported as a draft");
-        setImportModalOpen(false);
-        navigate(`/workflows/${response.data.id}/edit`);
-      } catch {
-        message.error("Import failed. Please upload a valid workflow JSON file.");
+  const runBulkExport = async () => {
+    if (!selectedRowKeys.length) return;
+    try {
+      const res = await exportBatch(selectedRowKeys.map(Number)).unwrap();
+      const bundle = res.data;
+      const url = URL.createObjectURL(new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `unified-workflows-bundle-${new Date().toISOString().slice(0, 10)}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+      message.success(`Exported ${bundle.totalWorkflows} workflows in bundle`);
+    } catch {
+      message.error("Failed to export workflow batch");
+    }
+  };
+
+  const inspectJson = (content: string) => {
+    try {
+      const parsed = JSON.parse(content);
+      let count = 0;
+      let titles: string[] = [];
+      if (Array.isArray(parsed)) {
+        count = parsed.length;
+        titles = parsed.map((p: any, idx: number) => p?.name || `Workflow #${idx + 1}`);
+      } else if (parsed && Array.isArray(parsed.workflows)) {
+        count = parsed.workflows.length;
+        titles = parsed.workflows.map((p: any, idx: number) => p?.name || `Workflow #${idx + 1}`);
+      } else if (parsed && typeof parsed === "object") {
+        count = 1;
+        titles = [parsed.name || "Custom Workflow"];
       }
-      return Upload.LIST_IGNORE;
-    },
+      if (count > 0) {
+        setParsedPreview({ count, titles, raw: parsed });
+        return true;
+      }
+      setParsedPreview(null);
+      return false;
+    } catch {
+      setParsedPreview(null);
+      return false;
+    }
+  };
+
+  const handleFileUpload: UploadProps["beforeUpload"] = async (file) => {
+    try {
+      const text = await file.text();
+      const ok = inspectJson(text);
+      if (!ok) {
+        message.error("Selected file is not valid JSON.");
+      } else {
+        message.success(`Parsed ${file.name} successfully. Preview ready!`);
+      }
+    } catch {
+      message.error("Failed to read file.");
+    }
+    return Upload.LIST_IGNORE;
+  };
+
+  const handlePasteChange = (val: string) => {
+    setPasteJson(val);
+    if (val.trim()) {
+      inspectJson(val);
+    } else {
+      setParsedPreview(null);
+    }
+  };
+
+  const executeImport = async () => {
+    if (!parsedPreview?.raw) {
+      message.warning("Please upload a file or paste valid JSON first.");
+      return;
+    }
+    try {
+      const result = await importWorkflowBundle(parsedPreview.raw).unwrap();
+      message.success(`Successfully imported ${result.data.length} workflow(s)!`);
+      setImportModalOpen(false);
+      setParsedPreview(null);
+      setPasteJson("");
+    } catch (err: any) {
+      message.error(err?.data?.message || "Import failed. Please check your JSON format.");
+    }
   };
 
   return (
@@ -225,6 +289,13 @@ export default function WorkflowList() {
         <Space>
           {selectedRowKeys.length ? (
             <>
+              <Button
+                icon={<DownloadOutlined />}
+                loading={exportingBatch}
+                onClick={runBulkExport}
+              >
+                Export Selected ({selectedRowKeys.length})
+              </Button>
               <Button loading={updatingStatus} onClick={() => void runBulkStatusUpdate("ACTIVE")}>Activate</Button>
               <Button loading={updatingStatus} onClick={() => void runBulkStatusUpdate("PAUSED")}>Pause</Button>
               <Button danger onClick={runBulkDelete}>Delete Selected</Button>
@@ -278,7 +349,7 @@ export default function WorkflowList() {
               <Space wrap>
                 <Button icon={<EyeOutlined />} onClick={() => navigate(`/workflows/${record.id}`)}>View</Button>
                 <Button icon={<EditOutlined />} onClick={() => navigate(`/workflows/${record.id}/edit`)}>Edit</Button>
-                <Button icon={<DownloadOutlined />} onClick={() => exportWorkflow(record)}>Export</Button>
+                <Button icon={<DownloadOutlined />} onClick={() => void handleExportSingle(record)}>Export</Button>
                 <Button icon={<CopyOutlined />} loading={duplicating} onClick={() => cloneWorkflow(record.id)}>Duplicate</Button>
                 <Dropdown menu={{ items: statusMenu(record) }} trigger={["click"]}>
                   <Button loading={updatingStatus}>Status <DownOutlined /></Button>
@@ -377,18 +448,117 @@ export default function WorkflowList() {
         </Space>
       </Modal>
       <Modal
-        title="Import Workflow Model"
+        title={
+          <Space>
+            <UploadOutlined style={{ color: "#4f46e5" }} />
+            <span>Import Workflow Blueprint / Bundle</span>
+          </Space>
+        }
         open={importModalOpen}
-        onCancel={() => setImportModalOpen(false)}
-        footer={<Button onClick={() => setImportModalOpen(false)}>Close</Button>}
+        onCancel={() => {
+          setImportModalOpen(false);
+          setParsedPreview(null);
+          setPasteJson("");
+        }}
+        width={640}
+        footer={[
+          <Button
+            key="cancel"
+            onClick={() => {
+              setImportModalOpen(false);
+              setParsedPreview(null);
+              setPasteJson("");
+            }}
+          >
+            Cancel
+          </Button>,
+          <Button
+            key="import"
+            type="primary"
+            icon={<UploadOutlined />}
+            loading={importingBundle}
+            disabled={!parsedPreview}
+            onClick={executeImport}
+          >
+            {parsedPreview ? `Import ${parsedPreview.count} Workflow(s)` : "Import"}
+          </Button>,
+        ]}
       >
-        <Upload.Dragger {...importProps} disabled={importing}>
-          <p className="ant-upload-drag-icon"><InboxOutlined /></p>
-          <p className="ant-upload-text">Drop a workflow JSON model here or click to upload</p>
-          <p className="ant-upload-hint">
-            Supports exported UNIFIED-AUTOMATION models and raw designer JSON with nodes and edges. Imports are saved as draft workflows.
-          </p>
-        </Upload.Dragger>
+        <Space direction="vertical" style={{ width: "100%" }} size="middle">
+          <Segmented
+            block
+            value={importTab}
+            onChange={(val) => setImportTab(val as "file" | "paste")}
+            options={[
+              { label: "Upload JSON File", value: "file", icon: <InboxOutlined /> },
+              { label: "Paste JSON Code", value: "paste", icon: <FileTextOutlined /> },
+            ]}
+          />
+
+          {importTab === "file" ? (
+            <Upload.Dragger
+              accept="application/json,.json"
+              maxCount={1}
+              showUploadList={false}
+              beforeUpload={handleFileUpload}
+            >
+              <p className="ant-upload-drag-icon"><InboxOutlined style={{ color: "#4f46e5" }} /></p>
+              <p className="ant-upload-text">Click or drag a workflow JSON blueprint or batch bundle file here</p>
+              <p className="ant-upload-hint">
+                Supports single workflow blueprints, workflow arrays, and multi-workflow export bundles.
+              </p>
+            </Upload.Dragger>
+          ) : (
+            <div>
+              <Typography.Text type="secondary" style={{ display: "block", marginBottom: 6 }}>
+                Paste single workflow blueprint, array of workflows, or bundle JSON:
+              </Typography.Text>
+              <Input.TextArea
+                rows={9}
+                value={pasteJson}
+                onChange={(e) => handlePasteChange(e.target.value)}
+                placeholder='{\n  "name": "My Automation",\n  "definition": { "nodes": [...], "edges": [...] }\n}'
+                style={{
+                  fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+                  fontSize: 12,
+                }}
+              />
+            </div>
+          )}
+
+          {parsedPreview ? (
+            <Card
+              size="small"
+              style={{
+                background: "#f8faff",
+                borderColor: "#6366f1",
+                borderRadius: 8,
+              }}
+            >
+              <Space direction="vertical" style={{ width: "100%" }} size="small">
+                <Space>
+                  <CheckCircleOutlined style={{ color: "#10b981", fontSize: 16 }} />
+                  <Typography.Text strong>
+                    Blueprint Validated & Ready to Import:
+                  </Typography.Text>
+                  <Tag color="purple">{parsedPreview.count} Workflow(s)</Tag>
+                </Space>
+                <div style={{ marginTop: 4 }}>
+                  <Typography.Text type="secondary" style={{ fontSize: 12, display: "block" }}>
+                    Workflows to be created as DRAFT:
+                  </Typography.Text>
+                  <Space wrap style={{ marginTop: 4 }}>
+                    {parsedPreview.titles.map((name, idx) => (
+                      <Tag key={idx} color="blue">
+                        {name}
+                      </Tag>
+                    ))}
+                  </Space>
+                </div>
+              </Space>
+            </Card>
+          ) : null}
+        </Space>
       </Modal>
     </div>
   );

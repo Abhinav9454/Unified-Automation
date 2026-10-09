@@ -77,3 +77,57 @@ export type WorkflowWebhook = {
   lastTriggeredAt?: string | null;
   createdAt?: string;
 };
+
+export type WorkflowAiGenerateRequest = {
+  prompt: string;
+};
+
+export type WorkflowAiGenerateResponse = {
+  name: string;
+  description: string;
+  definition: string;
+  suggestedSteps: string[];
+  nodeCount: number;
+  edgeCount: number;
+};
+
+export type WorkflowExportBlueprint = {
+  blueprintVersion: string;
+  exportedAt: string;
+  source: string;
+  name: string;
+  description?: string;
+  status?: string;
+  definition: unknown;
+  nodeCount: number;
+  edgeCount: number;
+  stepNames: string[];
+};
+
+export type WorkflowBatchExportBundle = {
+  bundleVersion: string;
+  exportedAt: string;
+  source: string;
+  totalWorkflows: number;
+  workflows: WorkflowExportBlueprint[];
+};
+
+export type FieldMappingRule = {
+  sourcePath: string;
+  targetField: string;
+  defaultValue?: string;
+};
+
+export type WebhookTransformPreviewRequest = {
+  samplePayload: string;
+  fieldMappings?: FieldMappingRule[];
+  mappings?: Record<string, string>;
+  extractPath?: string;
+};
+
+export type WebhookTransformPreviewResponse = {
+  transformed: Record<string, unknown>;
+  fieldsMapped: number;
+  warnings: string[];
+};
+

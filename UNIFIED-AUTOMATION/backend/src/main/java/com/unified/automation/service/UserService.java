@@ -1,5 +1,6 @@
 package com.unified.automation.service;
 
+import com.unified.automation.dto.request.ChangePasswordRequest;
 import com.unified.automation.dto.request.UserUpsertRequest;
 import com.unified.automation.dto.response.UserResponse;
 import com.unified.automation.entity.Organization;
@@ -129,6 +130,23 @@ public class UserService {
         }
 
         return toResponse(userRepository.save(user));
+    }
+
+    public void changePassword(String username, ChangePasswordRequest request) {
+        User user = findUserByUsername(username);
+
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPassword())) {
+            throw new IllegalArgumentException("Current password is incorrect");
+        }
+
+        if (passwordEncoder.matches(request.newPassword(), user.getPassword())) {
+            throw new IllegalArgumentException("New password must be different from current password");
+        }
+
+        user.setPassword(passwordEncoder.encode(request.newPassword()));
+        userRepository.save(user);
+
+        auditLogService.record(user, "PASSWORD_CHANGED", "User", String.valueOf(user.getId()), "Password changed by user " + username);
     }
 
     private void validateCreateRequest(UserUpsertRequest request) {

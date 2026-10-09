@@ -36,6 +36,10 @@ export const usersApi = api.injectEndpoints({
       query: (body) => ({ url: "/users/me", method: "PUT", data: body }),
       invalidatesTags: ["User", "Auth"],
     }),
+    changePassword: builder.mutation<ApiResponse<null>, { currentPassword: string; newPassword: string }>({
+      query: (body) => ({ url: "/users/me/change-password", method: "POST", data: body }),
+      invalidatesTags: ["Auth"],
+    }),
     deleteUser: builder.mutation<ApiResponse<null>, number>({
       query: (id) => ({ url: `/users/${id}`, method: "DELETE" }),
       invalidatesTags: ["User"],
@@ -54,6 +58,7 @@ export const usersApi = api.injectEndpoints({
 export const {
   useApproveUserMutation,
   useAssignRoleMutation,
+  useChangePasswordMutation,
   useCreateUserMutation,
   useDeleteUserMutation,
   useGetPendingUsersQuery,

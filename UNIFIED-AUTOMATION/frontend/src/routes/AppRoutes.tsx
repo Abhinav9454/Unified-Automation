@@ -6,6 +6,7 @@ import { ROUTES } from "../utils/constants";
 import { PrivateRoute } from "./PrivateRoute";
 
 import ForgotPassword from "../pages/auth/ForgotPassword";
+import ResetPassword from "../pages/auth/ResetPassword";
 import Login from "../pages/auth/Login";
 import Register from "../pages/auth/Register";
 import LandingPage from "../pages/public/LandingPage";
@@ -23,6 +24,7 @@ const Billing = lazy(() => import("../pages/billing/Billing"));
 const UserProfile = lazy(() => import("../pages/profile/UserProfile"));
 const ReportBuilder = lazy(() => import("../pages/reports/ReportBuilder"));
 const ScheduledReports = lazy(() => import("../pages/reports/ScheduledReports"));
+const DeadLetterQueue = lazy(() => import("../pages/reports/DeadLetterQueue"));
 const AuditLogs = lazy(() => import("../pages/security/AuditLogs"));
 const Credentials = lazy(() => import("../pages/security/Credentials"));
 const Invites = lazy(() => import("../pages/security/Invites"));
@@ -46,6 +48,7 @@ export function AppRoutes() {
         <Route path={ROUTES.login} element={<Login />} />
         <Route path={ROUTES.register} element={<Register />} />
         <Route path={ROUTES.forgotPassword} element={<ForgotPassword />} />
+        <Route path={ROUTES.resetPassword} element={<ResetPassword />} />
 
         <Route element={<PrivateRoute />}>
           <Route element={<MainLayout />}>
@@ -65,6 +68,7 @@ export function AppRoutes() {
             <Route path="/workflows/:workflowId/logs" element={<TaskLogs />} />
             <Route path={ROUTES.reports} element={<ReportBuilder />} />
             <Route path="/reports/scheduled" element={<ScheduledReports />} />
+            <Route path={ROUTES.dlq} element={<DeadLetterQueue />} />
             <Route path={ROUTES.credentials} element={<Credentials />} />
             <Route path={ROUTES.auditLogs} element={<AuditLogs />} />
             <Route path={ROUTES.invites} element={<Invites />} />

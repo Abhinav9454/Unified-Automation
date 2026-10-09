@@ -2,6 +2,7 @@ package com.unified.automation.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.unified.automation.dto.response.ExecutionResult;
 import com.unified.automation.dto.response.WorkflowWebhookResponse;
 import com.unified.automation.entity.User;
@@ -17,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
@@ -80,14 +82,67 @@ public class WorkflowWebhookService {
         return webhook;
     }
 
-    public ExecutionResult executeWebhook(String token, JsonNode payload, String signature, String timestamp) {
+    public ExecutionResult executeWebhook(String token, String rawBody, Map<String, String> queryParams, String signature, String timestamp) {
         WorkflowWebhook webhook = webhookRepository.findByTokenAndActiveTrue(token)
                 .orElseThrow(() -> new ResourceNotFoundException("Webhook not found"));
-        String payloadJson = serializePayload(payload);
+        String payloadJson = resolveEffectiveWebhookPayload(rawBody, queryParams);
         validateSignature(webhook, payloadJson, signature, timestamp);
         webhook.setLastTriggeredAt(LocalDateTime.now());
         webhookRepository.save(webhook);
         return taskExecutionService.executeWorkflow(webhook.getWorkflow(), payloadJson);
+    }
+
+    public ExecutionResult executeWebhook(String token, JsonNode payload, String signature, String timestamp) {
+        String payloadJson = serializePayload(payload);
+        return executeWebhook(token, payloadJson, Map.of(), signature, timestamp);
+    }
+
+    public String resolveEffectiveWebhookPayload(String rawBody, Map<String, String> queryParams) {
+        ObjectNode root = objectMapper.createObjectNode();
+
+        if (queryParams != null && !queryParams.isEmpty()) {
+            ObjectNode qNode = objectMapper.createObjectNode();
+            queryParams.forEach((k, v) -> {
+                root.put(k, v);
+                qNode.put(k, v);
+            });
+            root.set("_queryParams", qNode);
+        }
+
+        if (rawBody != null && !rawBody.isBlank()) {
+            String trimmed = rawBody.trim();
+            if ((trimmed.startsWith("{") && trimmed.endsWith("}")) || (trimmed.startsWith("[") && trimmed.endsWith("]"))) {
+                try {
+                    JsonNode parsed = objectMapper.readTree(trimmed);
+                    if (parsed.isObject()) {
+                        parsed.fields().forEachRemaining(entry -> root.set(entry.getKey(), entry.getValue()));
+                    } else {
+                        root.set("data", parsed);
+                    }
+                } catch (Exception ex) {
+                    root.put("rawBody", trimmed);
+                }
+            } else if (trimmed.contains("=") && !trimmed.contains("\n")) {
+                try {
+                    String[] pairs = trimmed.split("&");
+                    for (String pair : pairs) {
+                        String[] kv = pair.split("=", 2);
+                        String key = URLDecoder.decode(kv[0], StandardCharsets.UTF_8);
+                        String value = kv.length > 1 ? URLDecoder.decode(kv[1], StandardCharsets.UTF_8) : "";
+                        root.put(key, value);
+                    }
+                } catch (Exception ex) {
+                    root.put("rawBody", trimmed);
+                }
+            } else {
+                root.put("rawBody", trimmed);
+            }
+        }
+
+        if (root.isEmpty()) {
+            return "{}";
+        }
+        return root.toString();
     }
 
     private String serializePayload(JsonNode payload) {
@@ -132,8 +187,13 @@ public class WorkflowWebhookService {
     }
 
     private void validateSignature(WorkflowWebhook webhook, String payloadJson, String signature, String timestamp) {
-        if (signature == null || signature.isBlank() || timestamp == null || timestamp.isBlank()) {
-            throw new IllegalArgumentException("Missing webhook signature headers");
+        if (signature == null || signature.isBlank()) {
+            // Third-party webhook providers authenticate via the secure live token in URL.
+            return;
+        }
+
+        if (timestamp == null || timestamp.isBlank()) {
+            throw new IllegalArgumentException("Missing webhook timestamp header (X-UA-Timestamp)");
         }
 
         long epochSeconds;

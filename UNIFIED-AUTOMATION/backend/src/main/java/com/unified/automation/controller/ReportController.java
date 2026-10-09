@@ -41,4 +41,13 @@ public class ReportController {
                 reportService.getWorkflowExecutionHistory(workflowId, authentication.getName())
         ));
     }
+
+    @GetMapping("/dlq")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+    public ResponseEntity<ApiResponse<List<Map<String, Object>>>> getDlqLogs(Authentication authentication) {
+        return ResponseEntity.ok(ApiResponse.success(
+                "Dead letter queue logs fetched successfully",
+                reportService.getDlqLogs(authentication.getName())
+        ));
+    }
 }

@@ -118,4 +118,11 @@ public class UserController {
                 userService.updateCurrentUser(request, authentication.getName())
         ));
     }
+
+    @PostMapping("/me/change-password")
+    public ResponseEntity<ApiResponse<Void>> changePassword(@Valid @RequestBody com.unified.automation.dto.request.ChangePasswordRequest request,
+                                                             Authentication authentication) {
+        userService.changePassword(authentication.getName(), request);
+        return ResponseEntity.ok(ApiResponse.success("Password changed successfully", null));
+    }
 }

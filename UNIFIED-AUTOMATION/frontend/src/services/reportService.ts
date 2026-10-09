@@ -12,7 +12,11 @@ export const reportsApi = api.injectEndpoints({
       query: (workflowId) => ({ url: `/reports/workflows/${workflowId}/executions` }),
       providesTags: ["Report"],
     }),
+    getDlqLogs: builder.query<ApiResponse<ExecutionLog[]>, void>({
+      query: () => ({ url: "/reports/dlq" }),
+      providesTags: ["Report", "Workflow"],
+    }),
   }),
 });
 
-export const { useGetReportSummaryQuery, useGetWorkflowExecutionsQuery } = reportsApi;
+export const { useGetReportSummaryQuery, useGetWorkflowExecutionsQuery, useGetDlqLogsQuery } = reportsApi;

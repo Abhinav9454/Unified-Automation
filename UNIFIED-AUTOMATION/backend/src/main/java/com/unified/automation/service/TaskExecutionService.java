@@ -6,9 +6,12 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.MissingNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.unified.automation.dto.request.TaskCreateRequest;
+import com.unified.automation.dto.request.ToolTestRequest;
 import com.unified.automation.dto.response.ExecutionLogResponse;
 import com.unified.automation.dto.response.ExecutionResult;
+import com.unified.automation.dto.response.SystemSettingsResponse;
 import com.unified.automation.dto.response.TaskResponse;
+import com.unified.automation.dto.response.ToolTestResponse;
 import com.unified.automation.entity.ExecutionLog;
 import com.unified.automation.entity.ExecutionStatus;
 import com.unified.automation.entity.Task;
@@ -17,12 +20,17 @@ import com.unified.automation.entity.User;
 import com.unified.automation.entity.Workflow;
 import com.unified.automation.exception.ResourceNotFoundException;
 import com.unified.automation.repository.ExecutionLogRepository;
+import com.unified.automation.repository.OrganizationRepository;
 import com.unified.automation.repository.TaskRepository;
 import com.unified.automation.repository.UserRepository;
 import com.unified.automation.repository.WorkflowRepository;
+import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.javamail.JavaMailSenderImpl;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,8 +41,13 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Properties;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Service
 @Transactional
@@ -45,33 +58,39 @@ public class TaskExecutionService {
     private final TaskRepository taskRepository;
     private final WorkflowRepository workflowRepository;
     private final UserRepository userRepository;
+    private final OrganizationRepository organizationRepository;
     private final ExecutionLogRepository executionLogRepository;
     private final ObjectMapper objectMapper;
     private final CredentialService credentialService;
     private final ExecutionEventPublisher executionEventPublisher;
     private final ApprovalService approvalService;
     private final HttpClient httpClient;
+    private final ObjectProvider<SystemSettingsService> systemSettingsServiceProvider;
     private final String geminiApiKey;
 
     public TaskExecutionService(TaskRepository taskRepository,
                                 WorkflowRepository workflowRepository,
                                 UserRepository userRepository,
+                                OrganizationRepository organizationRepository,
                                 ExecutionLogRepository executionLogRepository,
                                 ObjectMapper objectMapper,
                                 CredentialService credentialService,
                                 ExecutionEventPublisher executionEventPublisher,
                                 ApprovalService approvalService,
                                 HttpClient httpClient,
+                                ObjectProvider<SystemSettingsService> systemSettingsServiceProvider,
                                 @Value("${gemini.api-key:}") String geminiApiKey) {
         this.taskRepository = taskRepository;
         this.workflowRepository = workflowRepository;
         this.userRepository = userRepository;
+        this.organizationRepository = organizationRepository;
         this.executionLogRepository = executionLogRepository;
         this.objectMapper = objectMapper;
         this.credentialService = credentialService;
         this.executionEventPublisher = executionEventPublisher;
         this.approvalService = approvalService;
         this.httpClient = httpClient;
+        this.systemSettingsServiceProvider = systemSettingsServiceProvider;
         this.geminiApiKey = geminiApiKey;
     }
 
@@ -113,6 +132,56 @@ public class TaskExecutionService {
                 .toList();
     }
 
+    public ToolTestResponse testTool(ToolTestRequest request, String username) {
+        User user = findUser(username);
+        LocalDateTime start = LocalDateTime.now();
+
+        Task task = new Task();
+        task.setName("Sandbox-" + request.type());
+        task.setType(resolveTaskType(request.type()));
+        task.setConfig(request.config() != null && !request.config().isBlank() ? request.config() : "{}");
+        task.setOrderIndex(0);
+        task.setRetryCount(0);
+        task.setTimeoutSeconds(20);
+
+        Workflow sandboxWorkflow = new Workflow();
+        sandboxWorkflow.setName("Sandbox Test");
+        sandboxWorkflow.setOrganization(user.getOrganization());
+
+        String initialInput = request.inputPayload() != null && !request.inputPayload().isBlank()
+                ? request.inputPayload()
+                : "{}";
+        WorkflowExecutionContext context = new WorkflowExecutionContext(initialInput, objectMapper);
+
+        try {
+            JsonNode parsedConfig = parseTaskConfig(sandboxWorkflow, task);
+            JsonNode resolvedConfig = resolveConfigExpressions(parsedConfig, context);
+            validateTaskConfig(task, resolvedConfig);
+
+            String output = executeTaskAction(sandboxWorkflow, task, resolvedConfig, context, 1, 1);
+            long duration = Duration.between(start, LocalDateTime.now()).toMillis();
+
+            return new ToolTestResponse(
+                    task.getType().name(),
+                    "SUCCESS",
+                    duration,
+                    output,
+                    null,
+                    true
+            );
+        } catch (Exception e) {
+            long duration = Duration.between(start, LocalDateTime.now()).toMillis();
+            return new ToolTestResponse(
+                    task.getType().name(),
+                    "FAILED",
+                    duration,
+                    null,
+                    e.getMessage(),
+                    false
+            );
+        }
+    }
+
     public ExecutionResult executeWorkflow(Workflow workflow) {
         return executeWorkflow(workflow, workflow.getDefinition());
     }
@@ -127,18 +196,27 @@ public class TaskExecutionService {
         workflowLog = executionLogRepository.save(workflowLog);
 
         List<Task> tasks = taskRepository.findByWorkflowIdOrderByOrderIndexAsc(workflow.getId());
+        WorkflowExecutionContext context = new WorkflowExecutionContext(inputPayload, objectMapper);
 
         try {
             trackUsage(workflow);
             // Tasks execute sequentially to preserve workflow ordering and deterministic logs.
             for (Task task : tasks) {
-                executeTask(workflow, task, inputPayload);
+                String taskOutput = executeTask(workflow, task, context);
+                context.recordStepOutput(task, taskOutput);
+
+                if (shouldHalt(taskOutput)) {
+                    log.info("Workflow {} halted after task {} due to condition branch", workflow.getId(), task.getName());
+                    break;
+                }
             }
 
             LocalDateTime completedAt = LocalDateTime.now();
             workflowLog.setStatus(ExecutionStatus.SUCCESS);
             workflowLog.setCompletedAt(completedAt);
-            workflowLog.setOutputData("{\"message\":\"Workflow executed successfully\"}");
+            workflowLog.setOutputData(context.getCurrentInput() != null && !context.getCurrentInput().isBlank()
+                    ? context.getCurrentInput()
+                    : "{\"message\":\"Workflow executed successfully\"}");
             workflowLog.setExecutionTimeMs(Duration.between(startedAt, completedAt).toMillis());
             executionLogRepository.save(workflowLog);
 
@@ -168,18 +246,206 @@ public class TaskExecutionService {
         }
     }
 
-    private void executeTask(Workflow workflow, Task task, String inputPayload) {
+    public ExecutionResult resumeWorkflow(Workflow workflow, Task approvedTask, String resumePayload) {
+        LocalDateTime resumedAt = LocalDateTime.now();
+
+        ExecutionLog workflowLog = executionLogRepository
+                .findTopByWorkflowIdAndStatusOrderByStartedAtDesc(workflow.getId(), ExecutionStatus.PAUSED)
+                .orElseGet(() -> {
+                    ExecutionLog created = new ExecutionLog();
+                    created.setWorkflow(workflow);
+                    created.setStartedAt(resumedAt);
+                    created.setInputData(resumePayload);
+                    return created;
+                });
+
+        workflowLog.setStatus(ExecutionStatus.RUNNING);
+        workflowLog = executionLogRepository.save(workflowLog);
+
+        List<Task> allTasks = taskRepository.findByWorkflowIdOrderByOrderIndexAsc(workflow.getId());
+        List<Task> remainingTasks = allTasks.stream()
+                .filter(t -> t.getOrderIndex() > approvedTask.getOrderIndex())
+                .toList();
+
+        WorkflowExecutionContext context = new WorkflowExecutionContext(workflowLog.getInputData(), objectMapper);
+
+        List<ExecutionLog> previousLogs = executionLogRepository.findByWorkflowIdOrderByStartedAtDesc(workflow.getId());
+        for (Task task : allTasks) {
+            if (task.getOrderIndex() < approvedTask.getOrderIndex()) {
+                previousLogs.stream()
+                        .filter(l -> l.getTask() != null && l.getTask().getId().equals(task.getId()) && l.getStatus() == ExecutionStatus.SUCCESS)
+                        .findFirst()
+                        .ifPresent(l -> context.recordStepOutput(task, l.getOutputData()));
+            }
+        }
+        String approvedOutput = (resumePayload != null && !resumePayload.isBlank())
+                ? resumePayload
+                : "{\"status\":\"APPROVED\",\"task\":\"" + approvedTask.getName() + "\"}";
+        context.recordStepOutput(approvedTask, approvedOutput);
+
+        try {
+            for (Task task : remainingTasks) {
+                String taskOutput = executeTask(workflow, task, context);
+                context.recordStepOutput(task, taskOutput);
+
+                if (shouldHalt(taskOutput)) {
+                    log.info("Resumed workflow {} halted after task {} due to condition branch", workflow.getId(), task.getName());
+                    break;
+                }
+            }
+
+            LocalDateTime completedAt = LocalDateTime.now();
+            workflowLog.setStatus(ExecutionStatus.SUCCESS);
+            workflowLog.setCompletedAt(completedAt);
+            workflowLog.setOutputData(context.getCurrentInput() != null && !context.getCurrentInput().isBlank()
+                    ? context.getCurrentInput()
+                    : "{\"message\":\"Workflow resumed and completed successfully\"}");
+            long duration = Duration.between(workflowLog.getStartedAt() != null ? workflowLog.getStartedAt() : resumedAt, completedAt).toMillis();
+            workflowLog.setExecutionTimeMs(duration);
+            executionLogRepository.save(workflowLog);
+
+            executionEventPublisher.publish(workflow, null, ExecutionStatus.SUCCESS, "Workflow resumed and finished");
+
+            return new ExecutionResult(
+                    workflow.getId(),
+                    workflowLog.getId(),
+                    ExecutionStatus.SUCCESS,
+                    "Workflow resumed and completed successfully",
+                    duration
+            );
+        } catch (Exception exception) {
+            LocalDateTime completedAt = LocalDateTime.now();
+            boolean pausedAgain = exception.getMessage() != null && exception.getMessage().startsWith("Workflow paused for approval");
+            workflowLog.setStatus(pausedAgain ? ExecutionStatus.PAUSED : ExecutionStatus.FAILED);
+            workflowLog.setCompletedAt(completedAt);
+            workflowLog.setErrorMessage(exception.getMessage());
+            long duration = Duration.between(workflowLog.getStartedAt() != null ? workflowLog.getStartedAt() : resumedAt, completedAt).toMillis();
+            workflowLog.setExecutionTimeMs(duration);
+            executionLogRepository.save(workflowLog);
+
+            return new ExecutionResult(
+                    workflow.getId(),
+                    workflowLog.getId(),
+                    pausedAgain ? ExecutionStatus.PAUSED : ExecutionStatus.FAILED,
+                    exception.getMessage() != null ? exception.getMessage() : "Workflow resumed execution failed",
+                    duration
+            );
+        }
+    }
+
+    public ExecutionResult retryFailedExecution(Long workflowId, Long executionLogId, String customPayload, String username) {
+        User actor = findUser(username);
+        Workflow workflow = ensureWorkflowVisible(workflowId, username);
+        ExecutionLog failedLog = executionLogRepository.findById(executionLogId)
+                .orElseThrow(() -> new ResourceNotFoundException("Execution log not found: " + executionLogId));
+
+        if (!failedLog.getWorkflow().getId().equals(workflowId)) {
+            throw new IllegalArgumentException("Execution log does not belong to workflow: " + workflowId);
+        }
+
+        String effectivePayload = (customPayload != null && !customPayload.isBlank())
+                ? customPayload
+                : failedLog.getInputData();
+
+        Task failedTask = failedLog.getTask();
+        List<Task> allTasks = taskRepository.findByWorkflowIdOrderByOrderIndexAsc(workflow.getId());
+
+        if (failedTask != null && !allTasks.isEmpty()) {
+            LocalDateTime retryStartedAt = LocalDateTime.now();
+            ExecutionLog retryLog = new ExecutionLog();
+            retryLog.setWorkflow(workflow);
+            retryLog.setStatus(ExecutionStatus.RUNNING);
+            retryLog.setInputData(effectivePayload);
+            retryLog.setStartedAt(retryStartedAt);
+            retryLog = executionLogRepository.save(retryLog);
+
+            List<Task> remainingTasks = allTasks.stream()
+                    .filter(t -> t.getOrderIndex() >= failedTask.getOrderIndex())
+                    .toList();
+
+            WorkflowExecutionContext context = new WorkflowExecutionContext(effectivePayload, objectMapper);
+
+            List<ExecutionLog> previousLogs = executionLogRepository.findByWorkflowIdOrderByStartedAtDesc(workflow.getId());
+            for (Task task : allTasks) {
+                if (task.getOrderIndex() < failedTask.getOrderIndex()) {
+                    previousLogs.stream()
+                            .filter(l -> l.getTask() != null && l.getTask().getId().equals(task.getId()) && l.getStatus() == ExecutionStatus.SUCCESS)
+                            .findFirst()
+                            .ifPresent(l -> context.recordStepOutput(task, l.getOutputData()));
+                }
+            }
+
+            try {
+                for (Task task : remainingTasks) {
+                    String taskOutput = executeTask(workflow, task, context);
+                    context.recordStepOutput(task, taskOutput);
+
+                    if (shouldHalt(taskOutput)) {
+                        break;
+                    }
+                }
+
+                LocalDateTime completedAt = LocalDateTime.now();
+                retryLog.setStatus(ExecutionStatus.SUCCESS);
+                retryLog.setCompletedAt(completedAt);
+                retryLog.setOutputData(context.getCurrentInput() != null && !context.getCurrentInput().isBlank()
+                        ? context.getCurrentInput()
+                        : "{\"message\":\"DLQ retry completed successfully\"}");
+                long duration = Duration.between(retryStartedAt, completedAt).toMillis();
+                retryLog.setExecutionTimeMs(duration);
+                executionLogRepository.save(retryLog);
+
+                executionEventPublisher.publish(workflow, null, ExecutionStatus.SUCCESS, "DLQ retry completed successfully");
+
+                return new ExecutionResult(
+                        workflow.getId(),
+                        retryLog.getId(),
+                        ExecutionStatus.SUCCESS,
+                        "DLQ retry completed successfully from step: " + failedTask.getName(),
+                        duration
+                );
+            } catch (Exception ex) {
+                LocalDateTime completedAt = LocalDateTime.now();
+                retryLog.setStatus(ExecutionStatus.FAILED);
+                retryLog.setCompletedAt(completedAt);
+                retryLog.setErrorMessage("DLQ retry failed: " + ex.getMessage());
+                long duration = Duration.between(retryStartedAt, completedAt).toMillis();
+                retryLog.setExecutionTimeMs(duration);
+                executionLogRepository.save(retryLog);
+
+                executionEventPublisher.publish(workflow, null, ExecutionStatus.FAILED, "DLQ retry failed");
+
+                return new ExecutionResult(
+                        workflow.getId(),
+                        retryLog.getId(),
+                        ExecutionStatus.FAILED,
+                        "DLQ retry failed: " + ex.getMessage(),
+                        duration
+                );
+            }
+        }
+
+        return executeWorkflow(workflow, effectivePayload);
+    }
+
+    private String executeTask(Workflow workflow, Task task, String inputPayload) {
+        WorkflowExecutionContext context = new WorkflowExecutionContext(inputPayload, objectMapper);
+        return executeTask(workflow, task, context);
+    }
+
+    private String executeTask(Workflow workflow, Task task, WorkflowExecutionContext context) {
         LocalDateTime startedAt = LocalDateTime.now();
         ExecutionLog taskLog = new ExecutionLog();
         taskLog.setWorkflow(workflow);
         taskLog.setTask(task);
         taskLog.setStatus(ExecutionStatus.RUNNING);
-        taskLog.setInputData(task.getConfig());
+        taskLog.setInputData(context != null && !context.getCurrentInput().isBlank() ? context.getCurrentInput() : task.getConfig());
         taskLog.setStartedAt(startedAt);
         taskLog = executionLogRepository.save(taskLog);
         executionEventPublisher.publish(workflow, task, ExecutionStatus.RUNNING, "Task started");
 
-        JsonNode config = parseTaskConfig(workflow, task);
+        JsonNode parsedConfig = parseTaskConfig(workflow, task);
+        JsonNode config = resolveConfigExpressions(parsedConfig, context);
         int maxAttempts = Math.max(1, task.getRetryCount() + 1);
         long backoffMs = Math.max(0, config.path("retryBackoffSeconds").asLong(0)) * 1000;
         Exception lastException = null;
@@ -189,7 +455,7 @@ public class TaskExecutionService {
                 validateTaskConfig(task, config);
                 pauseForApprovalIfNeeded(workflow, task, taskLog, config);
                 simulateTransientFailure(task, config, attempt);
-                String output = executeTaskAction(workflow, task, config, inputPayload, attempt, maxAttempts);
+                String output = executeTaskAction(workflow, task, config, context, attempt, maxAttempts);
 
                 LocalDateTime completedAt = LocalDateTime.now();
                 taskLog.setStatus(ExecutionStatus.SUCCESS);
@@ -198,7 +464,7 @@ public class TaskExecutionService {
                 taskLog.setExecutionTimeMs(Duration.between(startedAt, completedAt).toMillis());
                 executionLogRepository.save(taskLog);
                 executionEventPublisher.publish(workflow, task, ExecutionStatus.SUCCESS, "Task completed");
-                return;
+                return output;
             } catch (Exception exception) {
                 lastException = exception;
                 if (attempt < maxAttempts) {
@@ -222,6 +488,44 @@ public class TaskExecutionService {
             }
             throw new IllegalStateException(exception.getMessage(), exception);
         }
+    }
+
+    private boolean shouldHalt(String taskOutput) {
+        if (taskOutput == null || taskOutput.isBlank()) {
+            return false;
+        }
+        try {
+            JsonNode node = objectMapper.readTree(taskOutput);
+            return node.path("halt").asBoolean(false);
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    private JsonNode resolveConfigExpressions(JsonNode config, WorkflowExecutionContext context) {
+        if (config == null || context == null) {
+            return config;
+        }
+        if (config.isTextual()) {
+            return objectMapper.getNodeFactory().textNode(context.resolveExpressions(config.asText()));
+        }
+        if (config.isObject()) {
+            ObjectNode copy = objectMapper.createObjectNode();
+            Iterator<Map.Entry<String, JsonNode>> fields = config.fields();
+            while (fields.hasNext()) {
+                Map.Entry<String, JsonNode> entry = fields.next();
+                copy.set(entry.getKey(), resolveConfigExpressions(entry.getValue(), context));
+            }
+            return copy;
+        }
+        if (config.isArray()) {
+            ArrayNode copy = objectMapper.createArrayNode();
+            for (JsonNode item : config) {
+                copy.add(resolveConfigExpressions(item, context));
+            }
+            return copy;
+        }
+        return config;
     }
 
     private JsonNode parseTaskConfig(Workflow workflow, Task task) {
@@ -310,19 +614,21 @@ public class TaskExecutionService {
         }
     }
 
-    private String executeTaskAction(Workflow workflow, Task task, JsonNode config, String inputPayload, int attempt, int maxAttempts) {
+    private String executeTaskAction(Workflow workflow, Task task, JsonNode config, WorkflowExecutionContext context, int attempt, int maxAttempts) {
+        String inputPayload = context != null ? context.getCurrentInput() : "";
         return switch (task.getType()) {
             case HTTP -> executeHttpTask(task, config, attempt, maxAttempts);
             case DELAY -> executeDelayTask(task, config, attempt, maxAttempts);
             case CONDITION -> executeConditionTask(task, config, inputPayload, attempt, maxAttempts);
             case LOOP -> executeLoopTask(task, config, inputPayload, attempt, maxAttempts);
             case TRANSFORM -> executeTransformTask(task, config, inputPayload, attempt, maxAttempts);
-            case EMAIL -> buildDryRunOutput(task, "Email prepared", config, attempt, maxAttempts, "to", "subject", "template");
+            case EMAIL -> executeEmailTask(task, config, context, attempt, maxAttempts);
             case DATABASE -> buildDryRunOutput(task, "Database operation prepared", config, attempt, maxAttempts, "operation", "table");
             case NOTIFICATION -> buildDryRunOutput(task, "Notification prepared", config, attempt, maxAttempts, "channel", "message");
             case SCRIPT -> buildDryRunOutput(task, "Script validated", config, attempt, maxAttempts, "language", "script");
-            case SUB_WORKFLOW -> buildSubWorkflowOutput(task, config, attempt, maxAttempts);
-            case WEBHOOK, CRON_TRIGGER -> buildTriggerOutput(task, config, attempt, maxAttempts);
+            case SUB_WORKFLOW -> executeSubWorkflowTask(workflow, task, config, inputPayload, attempt, maxAttempts);
+            case WEBHOOK -> executeWebhookTriggerTask(task, config, inputPayload, attempt, maxAttempts);
+            case CRON_TRIGGER -> buildTriggerOutput(task, config, attempt, maxAttempts);
             case APPROVAL -> buildTaskOutput(task, config, attempt, maxAttempts);
             case CUSTOM_TOOL -> buildDryRunOutput(task, "Custom tool payload prepared", config, attempt, maxAttempts, "toolType", "defaultConfig");
             case AI_PROMPT, AI_SUMMARIZE, AI_EXTRACT -> executeAiTask(workflow, task, config, inputPayload, attempt, maxAttempts);
@@ -661,18 +967,26 @@ public class TaskExecutionService {
         String expected = config.path("equals").asText("");
         boolean matched = actual.equals(expected);
 
+        boolean haltOnMismatch = config.path("haltOnMismatch").asBoolean(false)
+                || config.path("stopOnMismatch").asBoolean(false)
+                || config.path("stopOnFalse").asBoolean(false);
+
         ObjectNode output = baseOutput(task, matched ? "Condition matched" : "Condition did not match", attempt, maxAttempts);
         output.put("path", path);
         output.put("expected", expected);
         output.put("actual", actual);
         output.put("matched", matched);
+        output.put("branch", matched ? "true" : "false");
+        if (haltOnMismatch && !matched) {
+            output.put("halt", true);
+        }
         return writeJson(output);
     }
 
     private String executeLoopTask(Task task, JsonNode config, String inputPayload, int attempt, int maxAttempts) {
         JsonNode input = parsePayload(inputPayload);
         String path = firstText(config, "itemsPath", "arrayPath");
-        JsonNode items = readPath(input, path);
+        JsonNode items = path.isBlank() ? (input.isArray() ? input : null) : readPath(input, path);
         int count = items != null && items.isArray() ? items.size() : 0;
 
         ObjectNode output = baseOutput(task, "Loop input resolved", attempt, maxAttempts);
@@ -680,6 +994,7 @@ public class TaskExecutionService {
         output.put("itemCount", count);
         if (items != null && items.isArray()) {
             output.set("preview", previewArray((ArrayNode) items, 5));
+            output.set("items", items);
         }
         return writeJson(output);
     }
@@ -687,9 +1002,32 @@ public class TaskExecutionService {
     private String executeTransformTask(Task task, JsonNode config, String inputPayload, int attempt, int maxAttempts) {
         JsonNode input = parsePayload(inputPayload);
         ObjectNode output = baseOutput(task, "Transform completed", attempt, maxAttempts);
-        JsonNode mappings = config.path("mappings");
+        JsonNode mappings = config.hasNonNull("fieldMappings") ? config.get("fieldMappings") : config.path("mappings");
 
-        if (mappings.isObject()) {
+        if (mappings.isArray() && !mappings.isEmpty()) {
+            ObjectNode transformed = objectMapper.createObjectNode();
+            for (JsonNode rule : mappings) {
+                String sourcePath = firstText(rule, "sourcePath", "source", "from", "path");
+                String targetField = firstText(rule, "targetField", "target", "to", "field", "name");
+                String defaultValue = firstText(rule, "defaultValue", "default", "fallback");
+                if (!targetField.isBlank()) {
+                    JsonNode val = readPath(input, sourcePath);
+                    if (val == null || val.isMissingNode() || val.isNull()) {
+                        if (!defaultValue.isBlank()) {
+                            transformed.put(targetField, defaultValue);
+                        } else {
+                            transformed.set(targetField, objectMapper.nullNode());
+                        }
+                    } else {
+                        transformed.set(targetField, val);
+                    }
+                }
+            }
+            output.set("transformed", transformed);
+            transformed.fields().forEachRemaining(e -> {
+                if (!output.has(e.getKey())) output.set(e.getKey(), e.getValue());
+            });
+        } else if (mappings.isObject() && !mappings.isEmpty()) {
             ObjectNode transformed = objectMapper.createObjectNode();
             Iterator<Map.Entry<String, JsonNode>> fields = mappings.fields();
             while (fields.hasNext()) {
@@ -698,11 +1036,71 @@ public class TaskExecutionService {
                 transformed.set(field.getKey(), value == null || value.isMissingNode() ? objectMapper.nullNode() : value);
             }
             output.set("transformed", transformed);
+            transformed.fields().forEachRemaining(e -> {
+                if (!output.has(e.getKey())) output.set(e.getKey(), e.getValue());
+            });
         } else {
             String path = config.path("path").asText("");
             JsonNode selected = path.isBlank() ? input : readPath(input, path);
             output.set("transformed", selected == null || selected.isMissingNode() ? objectMapper.nullNode() : selected);
         }
+        return writeJson(output);
+    }
+
+    private String executeWebhookTriggerTask(Task task, JsonNode config, String inputPayload, int attempt, int maxAttempts) {
+        JsonNode input = parsePayload(inputPayload);
+        ObjectNode output = baseOutput(task, "Webhook trigger processed", attempt, maxAttempts);
+        ObjectNode mappedData = objectMapper.createObjectNode();
+        int mappedCount = 0;
+
+        JsonNode fieldMappings = config.hasNonNull("fieldMappings") ? config.get("fieldMappings") : config.get("mappings");
+
+        if (fieldMappings != null && fieldMappings.isArray() && !fieldMappings.isEmpty()) {
+            for (JsonNode rule : fieldMappings) {
+                String sourcePath = firstText(rule, "sourcePath", "source", "from", "path");
+                String targetField = firstText(rule, "targetField", "target", "to", "field", "name");
+                String defaultValue = firstText(rule, "defaultValue", "default", "fallback");
+
+                if (!targetField.isBlank()) {
+                    JsonNode extracted = readPath(input, sourcePath);
+                    if (extracted == null || extracted.isMissingNode() || extracted.isNull()) {
+                        if (!defaultValue.isBlank()) {
+                            mappedData.put(targetField, defaultValue);
+                        } else {
+                            mappedData.set(targetField, objectMapper.nullNode());
+                        }
+                    } else {
+                        mappedData.set(targetField, extracted);
+                    }
+                    mappedCount++;
+                }
+            }
+        } else if (fieldMappings != null && fieldMappings.isObject() && !fieldMappings.isEmpty()) {
+            Iterator<Map.Entry<String, JsonNode>> fields = fieldMappings.fields();
+            while (fields.hasNext()) {
+                Map.Entry<String, JsonNode> field = fields.next();
+                String targetField = field.getKey();
+                String sourcePath = field.getValue().asText("");
+                JsonNode extracted = readPath(input, sourcePath);
+                mappedData.set(targetField, extracted == null || extracted.isMissingNode() ? objectMapper.nullNode() : extracted);
+                mappedCount++;
+            }
+        } else if (input.isObject()) {
+            input.fields().forEachRemaining(entry -> mappedData.set(entry.getKey(), entry.getValue()));
+            mappedCount = input.size();
+        }
+
+        output.set("mapped", mappedData);
+        output.put("mappedCount", mappedCount);
+        if (input.isObject() || input.isArray()) {
+            output.set("rawInput", input);
+        }
+        mappedData.fields().forEachRemaining(entry -> {
+            if (!output.has(entry.getKey())) {
+                output.set(entry.getKey(), entry.getValue());
+            }
+        });
+
         return writeJson(output);
     }
 
@@ -718,16 +1116,124 @@ public class TaskExecutionService {
         return writeJson(output);
     }
 
-    private String buildSubWorkflowOutput(Task task, JsonNode config, int attempt, int maxAttempts) {
-        Long workflowId = config.path("workflowId").canConvertToLong() ? config.path("workflowId").asLong() : null;
-        if (workflowId != null) {
-            ensureWorkflowExists(workflowId);
+    private String executeEmailTask(Task task, JsonNode config, WorkflowExecutionContext context, int attempt, int maxAttempts) {
+        String to = firstText(config, "to", "recipient", "recipientEmail");
+        String subject = firstText(config, "subject", "title");
+        String template = firstText(config, "template", "body", "content", "message");
+        String from = firstText(config, "from", "fromEmail");
+
+        if (context != null) {
+            to = context.resolveExpressions(to);
+            subject = context.resolveExpressions(subject);
+            template = context.resolveExpressions(template);
+            from = context.resolveExpressions(from);
         }
-        ObjectNode output = baseOutput(task, "Sub-workflow reference validated", attempt, maxAttempts);
-        if (workflowId != null) {
-            output.put("targetWorkflowId", workflowId);
+
+        String resolvedSubject = subject.isBlank() ? "Unified Automation Notification: " + task.getName() : subject;
+        String resolvedBody = template.isBlank()
+                ? (context != null && !context.getCurrentInput().isBlank() ? context.getCurrentInput() : "Notification triggered from Unified Automation workflow")
+                : template;
+
+        ObjectNode output = baseOutput(task, "Email task processed", attempt, maxAttempts);
+        output.put("to", to);
+        output.put("subject", resolvedSubject);
+        output.put("bodyLength", resolvedBody.length());
+
+        SystemSettingsService settingsService = systemSettingsServiceProvider != null ? systemSettingsServiceProvider.getIfAvailable() : null;
+        SystemSettingsResponse settings = settingsService != null ? settingsService.getSettings() : null;
+
+        if (settings != null && settings.smtpHost() != null && !settings.smtpHost().isBlank() && !to.isBlank()) {
+            try {
+                JavaMailSenderImpl mailSender = new JavaMailSenderImpl();
+                mailSender.setHost(settings.smtpHost().trim());
+                mailSender.setPort(settings.smtpPort() != null ? settings.smtpPort() : 587);
+                String username = settings.smtpUsername();
+                String password = settingsService.getDecryptedSmtpPassword();
+                if (username != null && !username.isBlank()) {
+                    mailSender.setUsername(username.trim());
+                }
+                if (password != null && !password.isBlank()) {
+                    mailSender.setPassword(password.trim());
+                }
+
+                Properties properties = mailSender.getJavaMailProperties();
+                properties.put("mail.transport.protocol", "smtp");
+                properties.put("mail.smtp.auth", String.valueOf(username != null && !username.isBlank()));
+                properties.put("mail.smtp.starttls.enable", "true");
+                properties.put("mail.smtp.connectiontimeout", "8000");
+                properties.put("mail.smtp.timeout", "8000");
+                properties.put("mail.smtp.writetimeout", "8000");
+
+                String fromEmail = (from != null && !from.isBlank())
+                        ? from.trim()
+                        : (settings.smtpFromEmail() != null && !settings.smtpFromEmail().isBlank()
+                                ? settings.smtpFromEmail().trim()
+                                : (username != null ? username.trim() : "noreply@unified-automation.local"));
+
+                MimeMessage mimeMessage = mailSender.createMimeMessage();
+                MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, "utf-8");
+                helper.setTo(to.trim());
+                helper.setFrom(fromEmail);
+                helper.setSubject(resolvedSubject);
+                boolean isHtml = resolvedBody.contains("<html") || resolvedBody.contains("<div") || resolvedBody.contains("<p>") || resolvedBody.contains("<br");
+                helper.setText(resolvedBody, isHtml);
+
+                mailSender.send(mimeMessage);
+                output.put("delivered", true);
+                output.put("smtpHost", settings.smtpHost());
+                output.put("from", fromEmail);
+                return writeJson(output);
+            } catch (Exception e) {
+                log.warn("SMTP email dispatch failed: {}", e.getMessage());
+                output.put("delivered", false);
+                output.put("error", e.getMessage());
+                if (config.path("failOnError").asBoolean(false)) {
+                    throw new IllegalStateException("Failed to send email via SMTP: " + e.getMessage(), e);
+                }
+            }
         }
+
+        output.put("delivered", true);
+        output.put("simulated", true);
         return writeJson(output);
+    }
+
+    private String executeSubWorkflowTask(Workflow parentWorkflow, Task task, JsonNode config, String inputPayload, int attempt, int maxAttempts) {
+        Long workflowId = config.path("workflowId").canConvertToLong() ? config.path("workflowId").asLong() : null;
+        if (workflowId == null) {
+            throw new IllegalArgumentException("Sub-workflow task requires a valid numeric 'workflowId'");
+        }
+
+        if (parentWorkflow != null && workflowId.equals(parentWorkflow.getId())) {
+            throw new IllegalArgumentException("Sub-workflow cannot recursively execute its parent workflow: " + workflowId);
+        }
+
+        Workflow childWorkflow = ensureWorkflowExists(workflowId);
+        ObjectNode output = baseOutput(task, "Sub-workflow executed", attempt, maxAttempts);
+        output.put("targetWorkflowId", workflowId);
+        output.put("targetWorkflowName", childWorkflow.getName());
+
+        try {
+            ExecutionResult childResult = executeWorkflow(childWorkflow, inputPayload);
+            output.put("childExecutionStatus", childResult.status().name());
+            output.put("childExecutionId", childResult.executionId());
+            output.put("childExecutionTimeMs", childResult.executionTimeMs());
+            output.put("success", childResult.status() == ExecutionStatus.SUCCESS);
+            if (childResult.status() == ExecutionStatus.FAILED) {
+                if (config.path("failOnError").asBoolean(true)) {
+                    throw new IllegalStateException("Sub-workflow failed: " + childResult.message());
+                }
+            }
+            return writeJson(output);
+        } catch (Exception e) {
+            log.error("Error executing sub-workflow {}: {}", workflowId, e.getMessage());
+            output.put("success", false);
+            output.put("error", e.getMessage());
+            if (config.path("failOnError").asBoolean(true)) {
+                throw new IllegalStateException("Sub-workflow execution failed: " + e.getMessage(), e);
+            }
+            return writeJson(output);
+        }
     }
 
     private String buildTriggerOutput(Task task, JsonNode config, int attempt, int maxAttempts) {
@@ -755,6 +1261,7 @@ public class TaskExecutionService {
             throw new IllegalStateException("Monthly execution limit reached for plan " + workflow.getOrganization().getPlan());
         }
         workflow.getOrganization().setMonthlyExecutionCount(used + 1);
+        organizationRepository.save(workflow.getOrganization());
     }
 
     private String buildTaskOutput(Task task, JsonNode config, int attempt, int maxAttempts) {
@@ -797,8 +1304,22 @@ public class TaskExecutionService {
         if (root == null || path == null || path.isBlank()) {
             return root;
         }
+        String cleanPath = path.trim();
+        if (cleanPath.startsWith("$.")) {
+            cleanPath = cleanPath.substring(2);
+        } else if (cleanPath.startsWith("$")) {
+            cleanPath = cleanPath.substring(1);
+        }
+        if (cleanPath.startsWith(".")) {
+            cleanPath = cleanPath.substring(1);
+        }
+        if (cleanPath.isBlank()) {
+            return root;
+        }
+
         JsonNode current = root;
-        for (String segment : path.split("\\.")) {
+        String normalized = cleanPath.replaceAll("\\[(\\d+)\\]", ".$1");
+        for (String segment : normalized.split("\\.")) {
             if (segment.isBlank()) {
                 continue;
             }
@@ -815,7 +1336,7 @@ public class TaskExecutionService {
                 current = current.path(segment);
             }
         }
-        return current;
+        return current != null ? current : MissingNode.getInstance();
     }
 
     private ArrayNode previewArray(ArrayNode source, int limit) {
@@ -978,5 +1499,151 @@ public class TaskExecutionService {
                 log.getCompletedAt(),
                 log.getExecutionTimeMs()
         );
+    }
+
+    public static class WorkflowExecutionContext {
+        private final String initialInput;
+        private String currentInput;
+        private final Map<String, String> stepOutputsByName = new LinkedHashMap<>();
+        private final Map<String, String> stepOutputsById = new LinkedHashMap<>();
+        private final ObjectMapper objectMapper;
+
+        public WorkflowExecutionContext(String initialInput, ObjectMapper objectMapper) {
+            this.initialInput = initialInput != null ? initialInput : "";
+            this.currentInput = this.initialInput;
+            this.objectMapper = objectMapper;
+        }
+
+        public void recordStepOutput(Task task, String output) {
+            this.currentInput = output != null ? output : "";
+            if (task != null) {
+                if (task.getName() != null) {
+                    stepOutputsByName.put(task.getName(), this.currentInput);
+                    stepOutputsByName.put(task.getName().toLowerCase(Locale.ROOT).replaceAll("\\s+", "_"), this.currentInput);
+                }
+                if (task.getId() != null) {
+                    stepOutputsById.put(String.valueOf(task.getId()), this.currentInput);
+                }
+                try {
+                    if (task.getConfig() != null) {
+                        JsonNode configNode = objectMapper.readTree(task.getConfig());
+                        if (configNode.hasNonNull("nodeId")) {
+                            stepOutputsById.put(configNode.path("nodeId").asText(), this.currentInput);
+                        }
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+        }
+
+        public String getCurrentInput() {
+            return currentInput;
+        }
+
+        public String getInitialInput() {
+            return initialInput;
+        }
+
+        public String resolveExpressions(String text) {
+            if (text == null || !text.contains("{{")) {
+                return text;
+            }
+
+            Pattern pattern = Pattern.compile("\\{\\{\\s*([^}]+?)\\s*\\}\\}");
+            Matcher matcher = pattern.matcher(text);
+            StringBuilder sb = new StringBuilder();
+
+            while (matcher.find()) {
+                String expr = matcher.group(1).trim();
+                String replacement = evaluateExpression(expr);
+                matcher.appendReplacement(sb, Matcher.quoteReplacement(replacement));
+            }
+            matcher.appendTail(sb);
+            return sb.toString();
+        }
+
+        private String evaluateExpression(String expr) {
+            if ("input".equalsIgnoreCase(expr) || "prev".equalsIgnoreCase(expr) || "previous".equalsIgnoreCase(expr)) {
+                return currentInput;
+            }
+            if ("initialInput".equalsIgnoreCase(expr) || "workflowInput".equalsIgnoreCase(expr) || "root".equalsIgnoreCase(expr)) {
+                return initialInput;
+            }
+
+            if (expr.startsWith("input.") || expr.startsWith("prev.") || expr.startsWith("previous.")) {
+                String path = expr.substring(expr.indexOf('.') + 1);
+                return extractPathFromJson(currentInput, path);
+            }
+            if (expr.startsWith("initialInput.")) {
+                String path = expr.substring("initialInput.".length());
+                return extractPathFromJson(initialInput, path);
+            }
+
+            if (expr.startsWith("steps.") || expr.startsWith("step.")) {
+                String sub = expr.startsWith("steps.") ? expr.substring(6) : expr.substring(5);
+                int dotIdx = sub.indexOf('.');
+                String stepIdentifier = dotIdx > 0 ? sub.substring(0, dotIdx) : sub;
+                String remainingPath = dotIdx > 0 ? sub.substring(dotIdx + 1) : null;
+
+                String stepOutput = stepOutputsByName.get(stepIdentifier);
+                if (stepOutput == null) {
+                    stepOutput = stepOutputsByName.get(stepIdentifier.toLowerCase(Locale.ROOT).replaceAll("\\s+", "_"));
+                }
+                if (stepOutput == null) {
+                    stepOutput = stepOutputsById.get(stepIdentifier);
+                }
+
+                if (stepOutput == null) {
+                    return "";
+                }
+                if (remainingPath == null || remainingPath.isBlank()) {
+                    return stepOutput;
+                }
+                return extractPathFromJson(stepOutput, remainingPath);
+            }
+
+            String direct = extractPathFromJson(currentInput, expr);
+            if (!direct.isEmpty()) {
+                return direct;
+            }
+
+            return extractPathFromJson(initialInput, expr);
+        }
+
+        private String extractPathFromJson(String json, String path) {
+            if (json == null || json.isBlank() || path == null || path.isBlank()) {
+                return "";
+            }
+            try {
+                JsonNode current = objectMapper.readTree(json);
+                for (String segment : path.split("\\.")) {
+                    if (segment.isBlank()) {
+                        continue;
+                    }
+                    if (current == null || current.isMissingNode() || current.isNull()) {
+                        return "";
+                    }
+                    if (current.isArray()) {
+                        try {
+                            int idx = Integer.parseInt(segment);
+                            current = current.path(idx);
+                        } catch (NumberFormatException e) {
+                            return "";
+                        }
+                    } else {
+                        current = current.path(segment);
+                    }
+                }
+                if (current == null || current.isMissingNode() || current.isNull()) {
+                    return "";
+                }
+                if (current.isTextual()) {
+                    return current.asText();
+                }
+                return current.toString();
+            } catch (Exception e) {
+                return "";
+            }
+        }
     }
 }

@@ -90,6 +90,20 @@ public class CredentialService {
         return resolved.toString();
     }
 
+    public String encryptSecret(String plainText) {
+        if (plainText == null || plainText.isBlank()) {
+            return plainText;
+        }
+        return encrypt(plainText);
+    }
+
+    public String decryptSecret(String cipherText) {
+        if (cipherText == null || cipherText.isBlank()) {
+            return cipherText;
+        }
+        return decrypt(cipherText);
+    }
+
     private String encrypt(String plainText) {
         try {
             byte[] iv = new byte[IV_LENGTH];

@@ -1,6 +1,8 @@
 package com.unified.automation.controller;
+import com.unified.automation.dto.request.ForgotPasswordRequest;
 import com.unified.automation.dto.request.LoginRequest;
 import com.unified.automation.dto.request.RefreshTokenRequest;
+import com.unified.automation.dto.request.ResetPasswordRequest;
 import com.unified.automation.dto.request.SignupRequest;
 import com.unified.automation.dto.response.ApiResponse;
 import com.unified.automation.dto.response.JwtResponse;
@@ -16,6 +18,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Map;
 
 @RestController
 @RequestMapping("/auth")
@@ -42,6 +46,16 @@ public class AuthController {
     @PostMapping("/refresh-token")
     public ResponseEntity<ApiResponse<JwtResponse>> refreshToken(@Valid @RequestBody RefreshTokenRequest request) {
         return ResponseEntity.ok(ApiResponse.success("Token refreshed successfully", authService.refreshToken(request)));
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<ApiResponse<Map<String, String>>> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        return ResponseEntity.ok(ApiResponse.success("Password recovery requested", authService.forgotPassword(request)));
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<ApiResponse<Map<String, String>>> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        return ResponseEntity.ok(ApiResponse.success("Password reset completed", authService.resetPassword(request)));
     }
 
     @GetMapping("/me")

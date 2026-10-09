@@ -1,11 +1,15 @@
 package com.unified.automation.controller;
 
 import com.unified.automation.dto.request.WorkflowCreateRequest;
+import com.unified.automation.dto.request.WebhookTransformPreviewRequest;
 import com.unified.automation.dto.response.ApiResponse;
 import com.unified.automation.dto.response.ExecutionResult;
+import com.unified.automation.dto.response.WebhookTransformPreviewResponse;
 import com.unified.automation.dto.response.WorkflowVersionResponse;
 import com.unified.automation.dto.response.WorkflowWebhookResponse;
 import com.unified.automation.dto.response.WorkflowResponse;
+import com.unified.automation.dto.response.WorkflowExportBlueprint;
+import com.unified.automation.dto.response.WorkflowBatchExportBundle;
 import com.unified.automation.entity.WorkflowStatus;
 import com.unified.automation.service.WorkflowService;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -22,6 +26,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import com.unified.automation.dto.request.WorkflowAiGenerateRequest;
+import com.unified.automation.dto.response.WorkflowAiGenerateResponse;
+import com.unified.automation.service.WorkflowAiGeneratorService;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -33,12 +40,28 @@ import java.util.Map;
 public class WorkflowController {
 
     private final WorkflowService workflowService;
+    private final WorkflowAiGeneratorService workflowAiGeneratorService;
     private final ObjectMapper objectMapper;
 
-    public WorkflowController(WorkflowService workflowService, ObjectMapper objectMapper) {
+    public WorkflowController(WorkflowService workflowService,
+                              WorkflowAiGeneratorService workflowAiGeneratorService,
+                              ObjectMapper objectMapper) {
         this.workflowService = workflowService;
+        this.workflowAiGeneratorService = workflowAiGeneratorService;
         this.objectMapper = objectMapper;
     }
+
+    @PostMapping("/ai-generate")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+    public ResponseEntity<ApiResponse<WorkflowAiGenerateResponse>> generateWorkflowFromAi(
+            @Valid @RequestBody WorkflowAiGenerateRequest request,
+            Authentication authentication) {
+        return ResponseEntity.ok(ApiResponse.success(
+                "Workflow generated successfully by AI Copilot",
+                workflowAiGeneratorService.generateWorkflow(request, authentication.getName())
+        ));
+    }
+
 
     @GetMapping
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
@@ -131,6 +154,24 @@ public class WorkflowController {
         ));
     }
 
+    @PostMapping("/{id}/retry-failed/{executionLogId}")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+    public ResponseEntity<ApiResponse<ExecutionResult>> retryFailedExecution(
+            @PathVariable Long id,
+            @PathVariable Long executionLogId,
+            @RequestBody(required = false) Map<String, Object> body,
+            Authentication authentication) {
+        String payload = null;
+        if (body != null && body.containsKey("payload")) {
+            Object p = body.get("payload");
+            payload = (p instanceof String s) ? s : p.toString();
+        }
+        return ResponseEntity.ok(ApiResponse.success(
+                "Failed workflow execution retry initiated",
+                workflowService.retryFailedExecution(id, executionLogId, payload, authentication.getName())
+        ));
+    }
+
     @GetMapping("/{id}/versions")
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public ResponseEntity<ApiResponse<List<WorkflowVersionResponse>>> getWorkflowVersions(@PathVariable Long id,
@@ -171,6 +212,54 @@ public class WorkflowController {
         return ResponseEntity.ok(ApiResponse.success(
                 "Webhook simulation completed",
                 workflowService.simulateWebhook(id, body, authentication.getName())
+        ));
+    }
+
+    @GetMapping("/{id}/export")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+    public ResponseEntity<ApiResponse<WorkflowExportBlueprint>> exportWorkflow(
+            @PathVariable Long id,
+            Authentication authentication) {
+        return ResponseEntity.ok(ApiResponse.success(
+                "Workflow blueprint exported successfully",
+                workflowService.exportWorkflow(id, authentication.getName())
+        ));
+    }
+
+    @PostMapping("/export-batch")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+    public ResponseEntity<ApiResponse<WorkflowBatchExportBundle>> exportWorkflowBatch(
+            @RequestBody List<Long> ids,
+            Authentication authentication) {
+        return ResponseEntity.ok(ApiResponse.success(
+                "Workflows exported successfully",
+                workflowService.exportWorkflows(ids, authentication.getName())
+        ));
+    }
+
+    @PostMapping("/import-bundle")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+    public ResponseEntity<ApiResponse<List<WorkflowResponse>>> importWorkflowBundle(
+            @RequestBody Object rawPayload,
+            Authentication authentication) {
+        try {
+            String rawJson = (rawPayload instanceof String s) ? s : objectMapper.writeValueAsString(rawPayload);
+            return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(
+                    "Workflow bundle imported successfully",
+                    workflowService.importWorkflowBundle(rawJson, authentication.getName())
+            ));
+        } catch (Exception ex) {
+            throw new IllegalArgumentException("Failed to read workflow import bundle: " + ex.getMessage(), ex);
+        }
+    }
+
+    @PostMapping("/transform-preview")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+    public ResponseEntity<ApiResponse<WebhookTransformPreviewResponse>> previewTransform(
+            @RequestBody WebhookTransformPreviewRequest request) {
+        return ResponseEntity.ok(ApiResponse.success(
+                "Transform preview generated successfully",
+                workflowService.previewWebhookTransform(request)
         ));
     }
 }

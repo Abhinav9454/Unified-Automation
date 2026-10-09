@@ -48,7 +48,8 @@ import {
   useGetWorkflowsQuery,
   useSimulateWebhookMutation,
 } from "../../services/workflowService";
-import type { Workflow, WorkflowExecutionEvent } from "../../types/workflow";
+import type { FieldMappingRule, Workflow, WorkflowExecutionEvent } from "../../types/workflow";
+import { FieldMappingEditor } from "../../components/workflow/FieldMappingEditor";
 import { ROUTES } from "../../utils/constants";
 import { formatDateTime } from "../../utils/formatters";
 
@@ -169,9 +170,13 @@ export default function DeveloperConsole() {
   const [codeSnippetTab, setCodeSnippetTab] = useState<"curl" | "node" | "python">("curl");
   const [history, setHistory] = useState<SimulationHistoryItem[]>([]);
 
-  // Socket State for API Trigger Tab
   const [connectionState, setConnectionState] = useState<"idle" | "listening">("idle");
   const [liveEvents, setLiveEvents] = useState<WorkflowExecutionEvent[]>([]);
+  const [devRules, setDevRules] = useState<FieldMappingRule[]>([
+    { sourcePath: "customer.email", targetField: "recipientEmail", defaultValue: "guest@example.com" },
+    { sourcePath: "amount", targetField: "orderTotal", defaultValue: "0" },
+    { sourcePath: "event", targetField: "eventType" },
+  ]);
 
   const configuredApiUrl = import.meta.env.VITE_API_URL as string | undefined;
   const baseUrl = useMemo(() => {
@@ -1006,6 +1011,32 @@ print("Response:", response.json())`;
                   </Card>
                 </Col>
               </Row>
+            ),
+          },
+          {
+            key: "transformer",
+            label: (
+              <span>
+                <ThunderboltOutlined style={{ color: "#4f46e5" }} /> Webhook Transformer & Field Mappings
+              </span>
+            ),
+            children: (
+              <Card
+                className="ops-card console-card"
+                title={
+                  <Space>
+                    <ThunderboltOutlined style={{ color: "#4f46e5" }} />
+                    <span>Inbound Webhook Field Transformation & Normalization Engine</span>
+                  </Space>
+                }
+              >
+                <FieldMappingEditor
+                  rules={devRules}
+                  onChange={setDevRules}
+                  title="Developer Sandbox Field Mappings"
+                  subtitle="Configure how arbitrary incoming webhook payloads map to downstream workflow input variables"
+                />
+              </Card>
             ),
           },
           {

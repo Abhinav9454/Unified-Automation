@@ -1,8 +1,8 @@
-import { CameraOutlined, DeleteOutlined, UserOutlined } from "@ant-design/icons";
-import { App, Avatar, Button, Card, Col, Form, Input, Row, Space, Tag, Typography, Upload } from "antd";
+import { CameraOutlined, DeleteOutlined, LockOutlined, UserOutlined, SafetyOutlined } from "@ant-design/icons";
+import { App, Avatar, Button, Card, Col, Form, Input, Row, Space, Tabs, Tag, Typography, Upload } from "antd";
 import { useState } from "react";
 import { useAuth } from "../../hooks/useAuth";
-import { useUpdateCurrentUserMutation } from "../../services/userService";
+import { useChangePasswordMutation, useUpdateCurrentUserMutation } from "../../services/userService";
 import { useAppDispatch } from "../../store/hooks";
 import { setCurrentUser } from "../../store/slices/authSlice";
 import type { UserFormValues } from "../../types/user";
@@ -12,7 +12,11 @@ export default function UserProfile() {
   const { message } = App.useApp();
   const dispatch = useAppDispatch();
   const [updateCurrentUser, { isLoading }] = useUpdateCurrentUserMutation();
+  const [changePassword, { isLoading: isChangingPassword }] = useChangePasswordMutation();
+
   const [form] = Form.useForm<UserFormValues>();
+  const [passwordForm] = Form.useForm<{ currentPassword: string; newPassword: string; confirmPassword: string }>();
+
   const avatarStorageKey = user ? `profile-avatar-${user.id}` : "profile-avatar";
   const [avatarPreview, setAvatarPreview] = useState<string | undefined>(
     user?.avatarUrl ?? localStorage.getItem(avatarStorageKey) ?? undefined,
@@ -21,6 +25,141 @@ export default function UserProfile() {
   if (!user) {
     return null;
   }
+
+  const profileTab = (
+    <div>
+      <Typography.Paragraph type="secondary" style={{ marginBottom: 20 }}>
+        Keep your account details and avatar up to date so the workspace stays identifiable and clean.
+      </Typography.Paragraph>
+      <Form<UserFormValues>
+        form={form}
+        layout="vertical"
+        initialValues={{
+          username: user.username,
+          email: user.email,
+          firstName: user.firstName ?? "",
+          lastName: user.lastName ?? "",
+          avatarUrl: user.avatarUrl ?? localStorage.getItem(avatarStorageKey) ?? "",
+          enabled: user.enabled,
+          roleNames: user.roles,
+        }}
+        onFinish={async (values) => {
+          try {
+            const response = await updateCurrentUser({ ...values, roleNames: user.roles }).unwrap();
+            if (values.avatarUrl) {
+              localStorage.setItem(avatarStorageKey, values.avatarUrl);
+            } else {
+              localStorage.removeItem(avatarStorageKey);
+            }
+            dispatch(setCurrentUser({ ...response.data, avatarUrl: values.avatarUrl || null }));
+            message.success("Profile updated successfully");
+          } catch (err: any) {
+            message.error(err?.data?.message || err?.message || "Failed to update profile");
+          }
+        }}
+      >
+        <Form.Item name="avatarUrl" hidden>
+          <Input />
+        </Form.Item>
+        <Row gutter={16}>
+          <Col xs={24} md={12}>
+            <Form.Item label="Username" name="username">
+              <Input disabled />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={12}>
+            <Form.Item label="Email" name="email" rules={[{ required: true, type: "email" }]}>
+              <Input />
+            </Form.Item>
+          </Col>
+        </Row>
+        <Row gutter={16}>
+          <Col xs={24} md={12}>
+            <Form.Item label="First Name" name="firstName">
+              <Input />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={12}>
+            <Form.Item label="Last Name" name="lastName">
+              <Input />
+            </Form.Item>
+          </Col>
+        </Row>
+        <Button type="primary" htmlType="submit" loading={isLoading}>
+          Update Profile
+        </Button>
+      </Form>
+    </div>
+  );
+
+  const securityTab = (
+    <div>
+      <Typography.Paragraph type="secondary" style={{ marginBottom: 20 }}>
+        Update your account password to ensure your automations and credentials remain secure.
+      </Typography.Paragraph>
+      <Form
+        form={passwordForm}
+        layout="vertical"
+        onFinish={async (values) => {
+          try {
+            await changePassword({
+              currentPassword: values.currentPassword,
+              newPassword: values.newPassword,
+            }).unwrap();
+            message.success("Password changed successfully");
+            passwordForm.resetFields();
+          } catch (err: any) {
+            message.error(err?.data?.message || err?.message || "Failed to change password");
+          }
+        }}
+      >
+        <Form.Item
+          label="Current Password"
+          name="currentPassword"
+          rules={[{ required: true, message: "Please enter your current password" }]}
+        >
+          <Input.Password prefix={<LockOutlined />} placeholder="Enter your current password" />
+        </Form.Item>
+        <Row gutter={16}>
+          <Col xs={24} md={12}>
+            <Form.Item
+              label="New Password"
+              name="newPassword"
+              rules={[
+                { required: true, message: "Please enter a new password" },
+                { min: 6, message: "Password must be at least 6 characters" },
+              ]}
+            >
+              <Input.Password prefix={<LockOutlined />} placeholder="At least 6 characters" />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={12}>
+            <Form.Item
+              label="Confirm New Password"
+              name="confirmPassword"
+              dependencies={["newPassword"]}
+              rules={[
+                { required: true, message: "Please confirm your new password" },
+                ({ getFieldValue }) => ({
+                  validator(_, value) {
+                    if (!value || getFieldValue("newPassword") === value) {
+                      return Promise.resolve();
+                    }
+                    return Promise.reject(new Error("The two passwords do not match!"));
+                  },
+                }),
+              ]}
+            >
+              <Input.Password prefix={<LockOutlined />} placeholder="Re-enter new password" />
+            </Form.Item>
+          </Col>
+        </Row>
+        <Button type="primary" htmlType="submit" loading={isChangingPassword}>
+          Update Password
+        </Button>
+      </Form>
+    </div>
+  );
 
   return (
     <Row gutter={[16, 16]}>
@@ -82,64 +221,32 @@ export default function UserProfile() {
       </Col>
       <Col xs={24} xl={16}>
         <Card className="ops-card profile-form-card">
-          <Typography.Title level={2}>Profile</Typography.Title>
-          <Typography.Paragraph type="secondary">
-            Keep your account details and avatar up to date so the workspace stays identifiable and clean.
-          </Typography.Paragraph>
-          <Form<UserFormValues>
-            form={form}
-            layout="vertical"
-            initialValues={{
-              username: user.username,
-              email: user.email,
-              firstName: user.firstName ?? "",
-              lastName: user.lastName ?? "",
-              avatarUrl: user.avatarUrl ?? localStorage.getItem(avatarStorageKey) ?? "",
-              enabled: user.enabled,
-              roleNames: user.roles,
-            }}
-            onFinish={async (values) => {
-              const response = await updateCurrentUser({ ...values, roleNames: user.roles }).unwrap();
-              if (values.avatarUrl) {
-                localStorage.setItem(avatarStorageKey, values.avatarUrl);
-              } else {
-                localStorage.removeItem(avatarStorageKey);
-              }
-              dispatch(setCurrentUser({ ...response.data, avatarUrl: values.avatarUrl || null }));
-              message.success("Profile updated");
-            }}
-          >
-            <Form.Item name="avatarUrl" hidden>
-              <Input />
-            </Form.Item>
-            <Row gutter={16}>
-              <Col xs={24} md={12}>
-                <Form.Item label="Username" name="username">
-                  <Input disabled />
-                </Form.Item>
-              </Col>
-              <Col xs={24} md={12}>
-                <Form.Item label="Email" name="email" rules={[{ required: true, type: "email" }]}>
-                  <Input />
-                </Form.Item>
-              </Col>
-            </Row>
-            <Row gutter={16}>
-              <Col xs={24} md={12}>
-                <Form.Item label="First Name" name="firstName">
-                  <Input />
-                </Form.Item>
-              </Col>
-              <Col xs={24} md={12}>
-                <Form.Item label="Last Name" name="lastName">
-                  <Input />
-                </Form.Item>
-              </Col>
-            </Row>
-            <Button type="primary" htmlType="submit" loading={isLoading}>
-              Update Profile
-            </Button>
-          </Form>
+          <Typography.Title level={2}>Account Settings</Typography.Title>
+          <Tabs
+            defaultActiveKey="profile"
+            items={[
+              {
+                key: "profile",
+                label: (
+                  <span>
+                    <UserOutlined />
+                    General Info
+                  </span>
+                ),
+                children: profileTab,
+              },
+              {
+                key: "security",
+                label: (
+                  <span>
+                    <SafetyOutlined />
+                    Security & Password
+                  </span>
+                ),
+                children: securityTab,
+              },
+            ]}
+          />
         </Card>
       </Col>
     </Row>

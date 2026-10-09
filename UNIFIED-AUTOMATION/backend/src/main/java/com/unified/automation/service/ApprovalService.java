@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import com.unified.automation.repository.ExecutionLogRepository;
 import java.util.List;
 
 @Service
@@ -26,17 +27,20 @@ public class ApprovalService {
     private final ApprovalRequestRepository approvalRequestRepository;
     private final UserRepository userRepository;
     private final WorkflowRepository workflowRepository;
+    private final ExecutionLogRepository executionLogRepository;
     private final AuditLogService auditLogService;
     private final ObjectProvider<TaskExecutionService> taskExecutionServiceProvider;
 
     public ApprovalService(ApprovalRequestRepository approvalRequestRepository,
                            UserRepository userRepository,
                            WorkflowRepository workflowRepository,
+                           ExecutionLogRepository executionLogRepository,
                            AuditLogService auditLogService,
                            ObjectProvider<TaskExecutionService> taskExecutionServiceProvider) {
         this.approvalRequestRepository = approvalRequestRepository;
         this.userRepository = userRepository;
         this.workflowRepository = workflowRepository;
+        this.executionLogRepository = executionLogRepository;
         this.auditLogService = auditLogService;
         this.taskExecutionServiceProvider = taskExecutionServiceProvider;
     }
@@ -113,6 +117,17 @@ public class ApprovalService {
                 "ApprovalRequest", String.valueOf(saved.getId()),
                 (approved ? "Approved" : "Rejected") + " request for workflow " + saved.getWorkflow().getName() + " by " + user.getUsername());
 
+        // Update execution log for task approval if available
+        if (saved.getExecutionLog() != null) {
+            ExecutionLog log = saved.getExecutionLog();
+            log.setStatus(approved ? ExecutionStatus.SUCCESS : ExecutionStatus.FAILED);
+            log.setCompletedAt(LocalDateTime.now());
+            if (!approved) {
+                log.setErrorMessage("Rejected by approver " + user.getUsername() + (note != null ? ": " + note : ""));
+            }
+            executionLogRepository.save(log);
+        }
+
         // If approved and was a workflow execution request, trigger execution
         if (approved && "WORKFLOW_EXECUTION".equalsIgnoreCase(saved.getRequestType()) && saved.getWorkflow() != null) {
             TaskExecutionService taskExecutionService = taskExecutionServiceProvider.getIfAvailable();
@@ -121,6 +136,21 @@ public class ApprovalService {
                     taskExecutionService.executeWorkflow(saved.getWorkflow(), saved.getInputPayload());
                 } catch (Exception ignored) {
                     // Execution failure is already tracked in execution_logs
+                }
+            }
+        }
+
+        // If approved and was a paused task approval, resume remaining tasks of the workflow
+        if (approved && "TASK_APPROVAL".equalsIgnoreCase(saved.getRequestType()) && saved.getWorkflow() != null && saved.getTask() != null) {
+            TaskExecutionService taskExecutionService = taskExecutionServiceProvider.getIfAvailable();
+            if (taskExecutionService != null) {
+                try {
+                    String resumePayload = saved.getInputPayload();
+                    if (resumePayload == null && saved.getExecutionLog() != null) {
+                        resumePayload = saved.getExecutionLog().getOutputData();
+                    }
+                    taskExecutionService.resumeWorkflow(saved.getWorkflow(), saved.getTask(), resumePayload);
+                } catch (Exception ignored) {
                 }
             }
         }

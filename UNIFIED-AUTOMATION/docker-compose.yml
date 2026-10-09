@@ -1,16 +1,34 @@
 services:
+  mongodb:
+    image: mongo:7.0
+    container_name: unified_automation_mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
   backend:
     build:
       context: ./backend
     container_name: unified_automation_backend
     restart: unless-stopped
+    depends_on:
+      mongodb:
+        condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: mongo
-      MONGODB_URI: ${MONGODB_URI:?Set MONGODB_URI to your MongoDB Atlas connection string}
-      JWT_SECRET: ${JWT_SECRET:-change-this-development-secret-before-production}
+      MONGODB_URI: ${MONGODB_URI:-mongodb://mongodb:27017/unified_automation}
+      JWT_SECRET: ${JWT_SECRET:-c2VjdXJlLXVuaWZpZWQtYXV0b21hdGlvbi1zZWNyZXQta2V5LTIwMjYtYXV0b21hdGlvbi1lbnRlcnByaXNlLXNlY3VyZS1hdXRoLWtleQ==}
       JWT_ACCESS_TOKEN_EXPIRATION_MS: ${JWT_ACCESS_TOKEN_EXPIRATION_MS:-900000}
       JWT_REFRESH_TOKEN_EXPIRATION_MS: ${JWT_REFRESH_TOKEN_EXPIRATION_MS:-604800000}
-      VAULT_ENCRYPTION_SECRET: ${VAULT_ENCRYPTION_SECRET:-}
+      VAULT_ENCRYPTION_SECRET: ${VAULT_ENCRYPTION_SECRET:-bWFzdGVyLXZhdWx0LWVuY3J5cHRpb24tc2VjcmV0LWtleS0yMDI2LWF1dG9tYXRpb24tc2VjdXJlLWFlcy1nY20=}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       APP_FRONTEND_URL: ${APP_FRONTEND_URL:-http://localhost:5173}
       APP_BACKEND_URL: ${APP_BACKEND_URL:-http://localhost:8080}
@@ -26,5 +44,10 @@ services:
     restart: unless-stopped
     depends_on:
       - backend
+    environment:
+      BACKEND_INTERNAL_URL: http://backend:8080
     ports:
       - "5173:80"
+
+volumes:
+  mongo_data:

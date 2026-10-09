@@ -1,4 +1,4 @@
-import { ArrowLeftOutlined, CopyOutlined, DownOutlined, ThunderboltOutlined } from "@ant-design/icons";
+import { ArrowLeftOutlined, CopyOutlined, DownloadOutlined, DownOutlined, ThunderboltOutlined } from "@ant-design/icons";
 import { App, Button, Card, Descriptions, Dropdown, Modal, Space, Table, Tag, Typography } from "antd";
 import type { MenuProps } from "antd";
 import { useState } from "react";
@@ -6,7 +6,13 @@ import { useNavigate, useParams } from "react-router-dom";
 import { PageSkeleton } from "../../components/common/PageSkeleton";
 import { useGetWorkflowExecutionsQuery } from "../../services/reportService";
 import { useGetTasksByWorkflowQuery } from "../../services/taskService";
-import { useDuplicateWorkflowMutation, useExecuteWorkflowMutation, useGetWorkflowQuery, useUpdateWorkflowStatusMutation } from "../../services/workflowService";
+import {
+  useDuplicateWorkflowMutation,
+  useExecuteWorkflowMutation,
+  useGetWorkflowQuery,
+  useUpdateWorkflowStatusMutation,
+  useLazyExportWorkflowQuery,
+} from "../../services/workflowService";
 import type { ExecutionLog } from "../../types/report";
 import type { Task } from "../../types/task";
 import type { WorkflowExecutionResult, WorkflowStatus } from "../../types/workflow";
@@ -24,9 +30,26 @@ export default function WorkflowDetail() {
   const [executeWorkflow, { isLoading: executing }] = useExecuteWorkflowMutation();
   const [duplicateWorkflow, { isLoading: duplicating }] = useDuplicateWorkflowMutation();
   const [updateWorkflowStatus, { isLoading: updatingStatus }] = useUpdateWorkflowStatusMutation();
+  const [triggerExport, { isLoading: exporting }] = useLazyExportWorkflowQuery();
   const [modalOpen, setModalOpen] = useState(false);
   const [status, setStatus] = useState("Ready");
   const [lastExecution, setLastExecution] = useState<WorkflowExecutionResult | null>(null);
+
+  const exportBlueprint = async () => {
+    try {
+      const res = await triggerExport(workflowId).unwrap();
+      const payload = res.data;
+      const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${(workflow?.name || "workflow").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-blueprint.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+      message.success("Workflow blueprint downloaded successfully");
+    } catch {
+      message.error("Failed to export blueprint");
+    }
+  };
 
   if (isLoading) {
     return <PageSkeleton variant="detail" />;
@@ -97,6 +120,7 @@ export default function WorkflowDetail() {
             <Button loading={updatingStatus}>Change Status <DownOutlined /></Button>
           </Dropdown>
           <Button icon={<CopyOutlined />} loading={duplicating} onClick={cloneWorkflow}>Duplicate</Button>
+          <Button icon={<DownloadOutlined />} loading={exporting} onClick={exportBlueprint}>Export Blueprint</Button>
           <Button icon={<ThunderboltOutlined />} onClick={() => navigate(`/developer?workflowId=${workflowId}`)}>
             Simulate Webhook
           </Button>

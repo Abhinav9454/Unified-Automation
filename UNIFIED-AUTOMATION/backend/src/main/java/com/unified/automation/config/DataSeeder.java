@@ -1,8 +1,10 @@
 package com.unified.automation.config;
 
+import com.unified.automation.entity.CustomTool;
 import com.unified.automation.entity.Organization;
 import com.unified.automation.entity.Role;
 import com.unified.automation.entity.User;
+import com.unified.automation.repository.CustomToolRepository;
 import com.unified.automation.repository.OrganizationRepository;
 import com.unified.automation.repository.RoleRepository;
 import com.unified.automation.repository.UserRepository;
@@ -20,6 +22,7 @@ public class DataSeeder implements ApplicationRunner {
     private final RoleRepository roleRepository;
     private final UserRepository userRepository;
     private final OrganizationRepository organizationRepository;
+    private final CustomToolRepository customToolRepository;
     private final PasswordEncoder passwordEncoder;
 
     @org.springframework.beans.factory.annotation.Value("${app.admin.default-username:admin}")
@@ -34,10 +37,12 @@ public class DataSeeder implements ApplicationRunner {
     public DataSeeder(RoleRepository roleRepository,
                       UserRepository userRepository,
                       OrganizationRepository organizationRepository,
+                      CustomToolRepository customToolRepository,
                       PasswordEncoder passwordEncoder) {
         this.roleRepository = roleRepository;
         this.userRepository = userRepository;
         this.organizationRepository = organizationRepository;
+        this.customToolRepository = customToolRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -50,8 +55,12 @@ public class DataSeeder implements ApplicationRunner {
         userRepository.findByUsername(adminUsername).ifPresentOrElse(
             existing -> {
                 existing.setEnabled(true);
-                existing.setRoles(new HashSet<>(Set.of(userRole, adminRole)));
-                existing.setPassword(passwordEncoder.encode(adminPassword));
+                if (existing.getRoles() == null || existing.getRoles().isEmpty()) {
+                    existing.setRoles(new HashSet<>(Set.of(userRole, adminRole)));
+                }
+                if (existing.getPassword() == null || existing.getPassword().isBlank()) {
+                    existing.setPassword(passwordEncoder.encode(adminPassword));
+                }
                 if (existing.getOrganization() == null) {
                     existing.setOrganization(platform);
                 }
@@ -70,6 +79,40 @@ public class DataSeeder implements ApplicationRunner {
                 userRepository.save(admin);
             }
         );
+
+        seedDefaultTools(platform);
+    }
+
+    private void seedDefaultTools(Organization platform) {
+        if (customToolRepository.count() == 0) {
+            createTool(platform, "Slack Incident Notifier", "SLACK", "App Connectors",
+                    "Dispatches emergency incident and deployment alerts to designated team Slack channels.",
+                    "{\"channel\":\"#alerts\",\"message\":\"Incident Alert: {{input.error}}\"}");
+
+            createTool(platform, "AI Customer Responder", "AI_PROMPT", "AI & Intelligence",
+                    "Generates intelligent, tone-matched automated email or ticket replies using LLMs.",
+                    "{\"prompt\":\"Respond politely and professionally to the following customer message:\\n\\n{{input.message}}\"}");
+
+            createTool(platform, "GitHub Issue Creator", "GITHUB", "App Connectors",
+                    "Automatically files bugs and tracked tasks in your GitHub project repository.",
+                    "{\"owner\":\"unified-automation\",\"repo\":\"core\",\"title\":\"Bug Report: {{input.title}}\"}");
+
+            createTool(platform, "HTTP JSON Data Enricher", "HTTP", "Triggers & APIs",
+                    "Calls third-party REST services to look up customer metadata, IP details, or geo coordinates.",
+                    "{\"url\":\"https://httpbin.org/json\",\"method\":\"GET\"}");
+        }
+    }
+
+    private void createTool(Organization platform, String name, String type, String category, String description, String defaultConfig) {
+        CustomTool tool = new CustomTool();
+        tool.setOrganization(platform);
+        tool.setName(name);
+        tool.setType(type);
+        tool.setCategory(category);
+        tool.setDescription(description);
+        tool.setDefaultConfig(defaultConfig);
+        tool.setActive(true);
+        customToolRepository.save(tool);
     }
 
     private Role ensureRole(String name) {

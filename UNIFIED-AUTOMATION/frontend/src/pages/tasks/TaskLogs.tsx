@@ -1,9 +1,10 @@
-import { ArrowLeftOutlined, ClearOutlined, ReloadOutlined, SearchOutlined } from "@ant-design/icons";
-import { Button, Card, Col, Input, Row, Select, Space, Statistic, Table, Tag, Typography } from "antd";
+import { AlertOutlined, ArrowLeftOutlined, ClearOutlined, PlayCircleOutlined, ReloadOutlined, SearchOutlined } from "@ant-design/icons";
+import { App, Button, Card, Col, Input, Row, Select, Space, Statistic, Table, Tag, Typography } from "antd";
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { PageSkeleton } from "../../components/common/PageSkeleton";
 import { useGetExecutionLogsQuery } from "../../services/taskService";
+import { useRetryFailedExecutionMutation } from "../../services/workflowService";
 import type { ExecutionLog } from "../../types/report";
 import { ROUTES } from "../../utils/constants";
 import { formatDateTime, formatDuration } from "../../utils/formatters";
@@ -11,7 +12,10 @@ import { formatDateTime, formatDuration } from "../../utils/formatters";
 export default function TaskLogs() {
   const navigate = useNavigate();
   const { workflowId } = useParams();
+  const { message } = App.useApp();
   const { data, isFetching, refetch } = useGetExecutionLogsQuery(Number(workflowId));
+  const [retryFailedExecution, { isLoading: isRetrying }] = useRetryFailedExecutionMutation();
+  const [retryingLogId, setRetryingLogId] = useState<number | null>(null);
   const [statusFilter, setStatusFilter] = useState<ExecutionLog["status"] | "ALL">("ALL");
   const [query, setQuery] = useState("");
   const logs = data?.data ?? [];
@@ -49,6 +53,7 @@ export default function TaskLogs() {
         </div>
         <Space>
           <Button icon={<ArrowLeftOutlined />} onClick={() => navigate(ROUTES.workflows)}>Workflows</Button>
+          <Button icon={<AlertOutlined style={{ color: "#ef4444" }} />} onClick={() => navigate(ROUTES.dlq)}>Dead Letter Queue</Button>
           <Button icon={<ClearOutlined />} onClick={() => { setQuery(""); setStatusFilter("ALL"); }}>Clear</Button>
           <Button icon={<ReloadOutlined />} loading={isFetching} onClick={() => refetch()}>Refresh</Button>
         </Space>
@@ -108,6 +113,44 @@ export default function TaskLogs() {
           { title: "Started", dataIndex: "startedAt", render: formatDateTime },
           { title: "Duration", dataIndex: "executionTimeMs", render: formatDuration },
           { title: "Error", dataIndex: "errorMessage" },
+          {
+            title: "Actions",
+            key: "actions",
+            render: (_, record: ExecutionLog) => {
+              if (record.status !== "FAILED") return null;
+              const isCurrentRetrying = isRetrying && retryingLogId === record.id;
+              return (
+                <Button
+                  size="small"
+                  type="primary"
+                  icon={<PlayCircleOutlined />}
+                  loading={isCurrentRetrying}
+                  style={{ background: "#059669", borderColor: "#059669" }}
+                  onClick={async () => {
+                    try {
+                      setRetryingLogId(record.id);
+                      await retryFailedExecution({
+                        id: record.workflowId,
+                        executionLogId: record.id,
+                      }).unwrap();
+                      message.success("Workflow retry triggered from failed task!");
+                      refetch();
+                    } catch (e: unknown) {
+                      const msg =
+                        typeof e === "object" && e && "data" in e && typeof (e as { data?: { message?: string } }).data?.message === "string"
+                          ? (e as { data: { message: string } }).data.message
+                          : "Retry failed";
+                      message.error(msg);
+                    } finally {
+                      setRetryingLogId(null);
+                    }
+                  }}
+                >
+                  Retry
+                </Button>
+              );
+            },
+          },
         ]}
       />
     </Card>

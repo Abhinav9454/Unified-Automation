@@ -71,6 +71,20 @@ public class ReportService {
         return toExecutionItems(executionLogRepository.findByWorkflowIdOrderByStartedAtDesc(workflowId));
     }
 
+    public List<Map<String, Object>> getDlqLogs(String username) {
+        User user = findUser(username);
+        List<ExecutionLog> logs;
+        if (hasRole(user, "ROLE_ADMIN")) {
+            logs = executionLogRepository.findTop50ByStatusOrderByStartedAtDesc(ExecutionStatus.FAILED);
+        } else {
+            logs = executionLogRepository.findTop50ByWorkflowOrganizationIdAndStatusOrderByStartedAtDesc(
+                    user.getOrganization().getId(),
+                    ExecutionStatus.FAILED
+            );
+        }
+        return toExecutionItems(logs);
+    }
+
     private List<Map<String, Object>> toExecutionItems(List<ExecutionLog> logs) {
         return logs.stream().map(log -> {
             Map<String, Object> item = new LinkedHashMap<>();

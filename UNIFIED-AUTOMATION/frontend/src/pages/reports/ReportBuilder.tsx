@@ -1,12 +1,15 @@
-import { DownloadOutlined, ReloadOutlined } from "@ant-design/icons";
+import { AlertOutlined, DownloadOutlined, ReloadOutlined } from "@ant-design/icons";
 import { App, Button, Card, Col, Progress, Row, Space, Statistic, Table, Tag, Typography } from "antd";
+import { useNavigate } from "react-router-dom";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { PageSkeleton } from "../../components/common/PageSkeleton";
 import { useGetReportSummaryQuery } from "../../services/reportService";
 import type { ExecutionLog } from "../../types/report";
+import { ROUTES } from "../../utils/constants";
 import { formatDateTime, formatDuration } from "../../utils/formatters";
 
 export default function ReportBuilder() {
+  const navigate = useNavigate();
   const { message } = App.useApp();
   const { data, isFetching, refetch } = useGetReportSummaryQuery();
   const summary = data?.data;
@@ -66,6 +69,13 @@ export default function ReportBuilder() {
           <Typography.Text type="secondary">Monitor execution quality and export recent activity for clients or audits.</Typography.Text>
         </div>
         <Space>
+          <Button
+            danger
+            icon={<AlertOutlined />}
+            onClick={() => navigate(ROUTES.dlq)}
+          >
+            Dead Letter Queue (DLQ)
+          </Button>
           <Button icon={<ReloadOutlined />} onClick={() => refetch()} loading={isFetching}>Refresh</Button>
           <Button type="primary" icon={<DownloadOutlined />} onClick={exportRecentExecutions}>Export CSV</Button>
         </Space>

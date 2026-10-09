@@ -1,11 +1,15 @@
 package com.unified.automation.service;
 
+import com.unified.automation.dto.request.ForgotPasswordRequest;
 import com.unified.automation.dto.request.LoginRequest;
 import com.unified.automation.dto.request.RefreshTokenRequest;
+import com.unified.automation.dto.request.ResetPasswordRequest;
 import com.unified.automation.dto.request.SignupRequest;
 import com.unified.automation.dto.response.JwtResponse;
+import com.unified.automation.dto.response.SystemSettingsResponse;
 import com.unified.automation.dto.response.UserResponse;
 import com.unified.automation.entity.Organization;
+import com.unified.automation.entity.PasswordResetToken;
 import com.unified.automation.entity.Role;
 import com.unified.automation.entity.User;
 import com.unified.automation.exception.ResourceNotFoundException;
@@ -13,10 +17,18 @@ import com.unified.automation.exception.UnauthorizedException;
 import com.unified.automation.entity.WorkspaceInvite;
 import com.unified.automation.entity.WorkspaceInviteStatus;
 import com.unified.automation.repository.OrganizationRepository;
+import com.unified.automation.repository.PasswordResetTokenRepository;
 import com.unified.automation.repository.RoleRepository;
 import com.unified.automation.repository.UserRepository;
 import com.unified.automation.repository.WorkspaceInviteRepository;
 import com.unified.automation.util.JwtUtils;
+import jakarta.mail.internet.MimeMessage;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.javamail.JavaMailSenderImpl;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -27,11 +39,17 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.HashSet;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Properties;
 import java.util.Set;
+import java.util.UUID;
 
 @Service
 @Transactional
 public class AuthService {
+
+    private static final Logger log = LoggerFactory.getLogger(AuthService.class);
 
     private final AuthenticationManager authenticationManager;
     private final UserRepository userRepository;
@@ -41,7 +59,10 @@ public class AuthService {
     private final JwtUtils jwtUtils;
     private final UserDetailsService userDetailsService;
     private final WorkspaceInviteRepository workspaceInviteRepository;
+    private final PasswordResetTokenRepository passwordResetTokenRepository;
+    private final ObjectProvider<SystemSettingsService> systemSettingsServiceProvider;
     private final AuditLogService auditLogService;
+    private final String frontendUrl;
 
     public AuthService(AuthenticationManager authenticationManager,
                        UserRepository userRepository,
@@ -51,7 +72,10 @@ public class AuthService {
                        JwtUtils jwtUtils,
                        UserDetailsService userDetailsService,
                        WorkspaceInviteRepository workspaceInviteRepository,
-                       AuditLogService auditLogService) {
+                       PasswordResetTokenRepository passwordResetTokenRepository,
+                       ObjectProvider<SystemSettingsService> systemSettingsServiceProvider,
+                       AuditLogService auditLogService,
+                       @Value("${app.frontend.url:http://localhost:5173}") String frontendUrl) {
         this.authenticationManager = authenticationManager;
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
@@ -60,7 +84,10 @@ public class AuthService {
         this.jwtUtils = jwtUtils;
         this.userDetailsService = userDetailsService;
         this.workspaceInviteRepository = workspaceInviteRepository;
+        this.passwordResetTokenRepository = passwordResetTokenRepository;
+        this.systemSettingsServiceProvider = systemSettingsServiceProvider;
         this.auditLogService = auditLogService;
+        this.frontendUrl = frontendUrl;
     }
 
     public JwtResponse login(LoginRequest request) {
@@ -248,5 +275,134 @@ public class AuthService {
 
     private boolean isCompanySignup(SignupRequest request) {
         return request.organizationName() != null && !request.organizationName().isBlank();
+    }
+
+    public Map<String, String> forgotPassword(ForgotPasswordRequest request) {
+        String email = request.email().trim().toLowerCase(Locale.ROOT);
+        User user = userRepository.findByEmail(email).orElse(null);
+
+        if (user == null) {
+            return Map.of("message", "If an account exists with this email, password reset instructions have been sent.");
+        }
+
+        passwordResetTokenRepository.deleteByUserId(user.getId());
+
+        String token = "reset_" + UUID.randomUUID().toString().replace("-", "");
+        LocalDateTime expiresAt = LocalDateTime.now().plusHours(1);
+
+        PasswordResetToken resetToken = new PasswordResetToken(user, token, expiresAt);
+        passwordResetTokenRepository.save(resetToken);
+
+        String cleanBaseUrl = frontendUrl != null ? frontendUrl.replaceAll("/+$", "") : "http://localhost:5173";
+        String resetUrl = cleanBaseUrl + "/reset-password?token=" + token;
+
+        boolean emailSent = dispatchResetEmail(user, resetUrl);
+
+        if (emailSent) {
+            auditLogService.record(user, "PASSWORD_RESET_REQUESTED", "User", String.valueOf(user.getId()), "Reset link emailed to " + email);
+            return Map.of("message", "Password reset instructions have been sent to your email.");
+        } else {
+            auditLogService.record(user, "PASSWORD_RESET_REQUESTED", "User", String.valueOf(user.getId()), "Simulated reset token generated");
+            return Map.of(
+                    "message", "Password reset instructions have been prepared. (SMTP not configured, token provided below for self-hosted recovery)",
+                    "resetToken", token,
+                    "resetUrl", resetUrl
+            );
+        }
+    }
+
+    private boolean dispatchResetEmail(User user, String resetUrl) {
+        SystemSettingsService settingsService = systemSettingsServiceProvider != null ? systemSettingsServiceProvider.getIfAvailable() : null;
+        if (settingsService == null) {
+            return false;
+        }
+        SystemSettingsResponse settings = settingsService.getSettings();
+        if (settings == null || settings.smtpHost() == null || settings.smtpHost().isBlank()) {
+            return false;
+        }
+
+        try {
+            JavaMailSenderImpl mailSender = new JavaMailSenderImpl();
+            mailSender.setHost(settings.smtpHost().trim());
+            mailSender.setPort(settings.smtpPort() != null ? settings.smtpPort() : 587);
+            String username = settings.smtpUsername();
+            String password = settingsService.getDecryptedSmtpPassword();
+            if (username != null && !username.isBlank()) {
+                mailSender.setUsername(username.trim());
+            }
+            if (password != null && !password.isBlank()) {
+                mailSender.setPassword(password.trim());
+            }
+
+            Properties properties = mailSender.getJavaMailProperties();
+            properties.put("mail.transport.protocol", "smtp");
+            properties.put("mail.smtp.auth", String.valueOf(username != null && !username.isBlank()));
+            properties.put("mail.smtp.starttls.enable", "true");
+            properties.put("mail.smtp.connectiontimeout", "8000");
+            properties.put("mail.smtp.timeout", "8000");
+            properties.put("mail.smtp.writetimeout", "8000");
+
+            String fromEmail = (settings.smtpFromEmail() != null && !settings.smtpFromEmail().isBlank())
+                    ? settings.smtpFromEmail().trim()
+                    : (username != null ? username.trim() : "noreply@unified-automation.local");
+
+            MimeMessage mimeMessage = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, "utf-8");
+            helper.setTo(user.getEmail().trim());
+            helper.setFrom(fromEmail);
+            helper.setSubject("Reset your Unified Automation password");
+
+            String displayName = user.getFirstName() != null && !user.getFirstName().isBlank()
+                    ? user.getFirstName()
+                    : user.getUsername();
+
+            String htmlBody = """
+                    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 8px;">
+                        <h2 style="color: #0f172a; margin-top: 0;">Reset Your Password</h2>
+                        <p style="color: #475569; font-size: 15px; line-height: 1.6;">Hello %s,</p>
+                        <p style="color: #475569; font-size: 15px; line-height: 1.6;">We received a request to reset your password for your Unified Automation account. Click the button below to choose a new password:</p>
+                        <div style="margin: 28px 0;">
+                            <a href="%s" style="background-color: #2563eb; color: #ffffff; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: 600; display: inline-block;">Reset Password</a>
+                        </div>
+                        <p style="color: #64748b; font-size: 13px;">Or copy and paste this URL into your browser:</p>
+                        <p style="color: #2563eb; font-size: 13px; word-break: break-all;">%s</p>
+                        <p style="color: #94a3b8; font-size: 12px; margin-top: 24px; border-top: 1px solid #f1f5f9; padding-top: 16px;">This link will expire in 1 hour. If you didn't request a password reset, you can safely ignore this email.</p>
+                    </div>
+                    """.formatted(displayName, resetUrl, resetUrl);
+
+            helper.setText(htmlBody, true);
+            mailSender.send(mimeMessage);
+            return true;
+        } catch (Exception e) {
+            log.warn("Failed to dispatch password reset email: {}", e.getMessage());
+            return false;
+        }
+    }
+
+    public Map<String, String> resetPassword(ResetPasswordRequest request) {
+        PasswordResetToken resetToken = passwordResetTokenRepository.findByToken(request.token().trim())
+                .orElseThrow(() -> new IllegalArgumentException("Invalid password reset token"));
+
+        if (resetToken.isUsed()) {
+            throw new IllegalArgumentException("This password reset token has already been used");
+        }
+
+        if (resetToken.getExpiresAt() != null && resetToken.getExpiresAt().isBefore(LocalDateTime.now())) {
+            throw new IllegalArgumentException("This password reset token has expired");
+        }
+
+        User user = resetToken.getUser();
+        if (user == null) {
+            throw new IllegalArgumentException("Associated user not found");
+        }
+
+        user.setPassword(passwordEncoder.encode(request.newPassword()));
+        userRepository.save(user);
+
+        resetToken.setUsed(true);
+        passwordResetTokenRepository.save(resetToken);
+
+        auditLogService.record(user, "PASSWORD_RESET_COMPLETED", "User", String.valueOf(user.getId()), "Password updated via reset token");
+        return Map.of("message", "Password reset successfully. You can now log in with your new password.");
     }
 }

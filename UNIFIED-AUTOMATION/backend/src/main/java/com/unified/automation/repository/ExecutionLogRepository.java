@@ -15,6 +15,8 @@ public interface ExecutionLogRepository extends MongoRepository<ExecutionLog, Lo
 
     List<ExecutionLog> findByWorkflowIdOrderByStartedAtDesc(Long workflowId);
 
+    java.util.Optional<ExecutionLog> findTopByWorkflowIdAndStatusOrderByStartedAtDesc(Long workflowId, ExecutionStatus status);
+
     long countByWorkflowOrganizationIdAndStatus(Long organizationId, ExecutionStatus status);
 
     long countByWorkflowOrganizationIdAndTaskIsNullAndStartedAtBetween(Long organizationId,
@@ -28,6 +30,10 @@ public interface ExecutionLogRepository extends MongoRepository<ExecutionLog, Lo
                                                                                                                LocalDateTime endedAt);
 
     List<ExecutionLog> findByWorkflowIdAndWorkflowOrganizationIdOrderByStartedAtDesc(Long workflowId, Long organizationId);
+
+    List<ExecutionLog> findTop50ByStatusOrderByStartedAtDesc(ExecutionStatus status);
+
+    List<ExecutionLog> findTop50ByWorkflowOrganizationIdAndStatusOrderByStartedAtDesc(Long organizationId, ExecutionStatus status);
 
     long countByStartedAtBefore(LocalDateTime cutoff);
 

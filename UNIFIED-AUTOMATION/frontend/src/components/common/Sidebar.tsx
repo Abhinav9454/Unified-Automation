@@ -1,4 +1,5 @@
 import {
+  AlertOutlined,
   BankOutlined,
   AppstoreAddOutlined,
   AuditOutlined,
@@ -134,6 +135,7 @@ export function Sidebar() {
         label: "Operate",
         children: [
           { key: ROUTES.reports, icon: <FileTextOutlined />, label: "Reports" },
+          { key: ROUTES.dlq, icon: <AlertOutlined style={{ color: "#ef4444" }} />, label: "Dead Letter Queue" },
           { key: ROUTES.credentials, icon: <SafetyCertificateOutlined />, label: "Credentials" },
           { key: ROUTES.auditLogs, icon: <AuditOutlined />, label: "Audit Logs" },
           { key: ROUTES.invites, icon: <TeamOutlined />, label: "Invites" },
@@ -345,6 +347,7 @@ export function Sidebar() {
     if (p.startsWith("/workflows")) return ROUTES.workflows;
     if (p.startsWith("/tasks")) return ROUTES.tasks;
     if (p.startsWith("/reports")) return ROUTES.reports;
+    if (p.startsWith("/dlq")) return ROUTES.dlq;
     if (p.startsWith("/credentials")) return ROUTES.credentials;
     if (p.startsWith("/audit-logs")) return ROUTES.auditLogs;
     if (p.startsWith("/invites")) return ROUTES.invites;

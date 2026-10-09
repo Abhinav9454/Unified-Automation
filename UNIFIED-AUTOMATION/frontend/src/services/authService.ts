@@ -15,6 +15,12 @@ export const authApi = api.injectEndpoints({
     refreshToken: builder.mutation<ApiResponse<JwtUserPayload>, RefreshTokenPayload>({
       query: (body) => ({ url: "/auth/refresh-token", method: "POST", data: body }),
     }),
+    forgotPassword: builder.mutation<ApiResponse<{ message: string; resetToken?: string; resetUrl?: string }>, { email: string }>({
+      query: (body) => ({ url: "/auth/forgot-password", method: "POST", data: body }),
+    }),
+    resetPassword: builder.mutation<ApiResponse<{ message: string }>, { token: string; newPassword: string }>({
+      query: (body) => ({ url: "/auth/reset-password", method: "POST", data: body }),
+    }),
     getMe: builder.query<ApiResponse<User>, void>({
       query: () => ({ url: "/auth/me" }),
       providesTags: ["Auth"],
@@ -28,4 +34,6 @@ export const {
   useLoginMutation,
   useRefreshTokenMutation,
   useRegisterMutation,
+  useForgotPasswordMutation,
+  useResetPasswordMutation,
 } = authApi;

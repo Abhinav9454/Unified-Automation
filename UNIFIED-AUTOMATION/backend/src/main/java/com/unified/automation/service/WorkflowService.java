@@ -2,11 +2,15 @@ package com.unified.automation.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.unified.automation.dto.request.WebhookTransformPreviewRequest;
 import com.unified.automation.dto.request.WorkflowCreateRequest;
 import com.unified.automation.dto.response.ExecutionResult;
+import com.unified.automation.dto.response.WebhookTransformPreviewResponse;
+import com.unified.automation.dto.response.WorkflowBatchExportBundle;
+import com.unified.automation.dto.response.WorkflowExportBlueprint;
+import com.unified.automation.dto.response.WorkflowResponse;
 import com.unified.automation.dto.response.WorkflowVersionResponse;
 import com.unified.automation.dto.response.WorkflowWebhookResponse;
-import com.unified.automation.dto.response.WorkflowResponse;
 import com.unified.automation.entity.Task;
 import com.unified.automation.entity.TaskType;
 import com.unified.automation.entity.User;
@@ -22,9 +26,16 @@ import com.unified.automation.scheduler.WorkflowScheduler;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+
+
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Queue;
 
 @Service
 @Transactional
@@ -136,6 +147,120 @@ public class WorkflowService {
         workflowRepository.delete(workflow);
     }
 
+    public WorkflowExportBlueprint exportWorkflow(Long id, String username) {
+        User user = findUser(username);
+        Workflow workflow = ensureVisible(findWorkflow(id), user);
+        return toBlueprint(workflow);
+    }
+
+    public WorkflowBatchExportBundle exportWorkflows(List<Long> ids, String username) {
+        User user = findUser(username);
+        List<WorkflowExportBlueprint> list = new ArrayList<>();
+        if (ids != null) {
+            for (Long id : ids) {
+                try {
+                    Workflow workflow = ensureVisible(findWorkflow(id), user);
+                    list.add(toBlueprint(workflow));
+                } catch (Exception ignored) {
+                    // Skip inaccessible or missing IDs
+                }
+            }
+        }
+        return new WorkflowBatchExportBundle(
+                "1.0",
+                OffsetDateTime.now(ZoneOffset.UTC).toString(),
+                "Unified Automation",
+                list.size(),
+                list
+        );
+    }
+
+    private WorkflowExportBlueprint toBlueprint(Workflow workflow) {
+        Object defObj = Map.of("nodes", List.of(), "edges", List.of());
+        int nodeCount = 0;
+        int edgeCount = 0;
+        List<String> stepNames = new ArrayList<>();
+
+        if (workflow.getDefinition() != null && !workflow.getDefinition().isBlank()) {
+            try {
+                JsonNode root = objectMapper.readTree(workflow.getDefinition());
+                defObj = root;
+                JsonNode nodes = root.path("nodes");
+                if (nodes.isArray()) {
+                    nodeCount = nodes.size();
+                    for (JsonNode n : nodes) {
+                        String label = n.path("data").path("label").asText(n.path("id").asText());
+                        stepNames.add(label);
+                    }
+                }
+                JsonNode edges = root.path("edges");
+                if (edges.isArray()) {
+                    edgeCount = edges.size();
+                }
+            } catch (Exception ignored) {}
+        }
+
+        return new WorkflowExportBlueprint(
+                "1.0",
+                OffsetDateTime.now(ZoneOffset.UTC).toString(),
+                "Unified Automation",
+                workflow.getName(),
+                workflow.getDescription(),
+                workflow.getStatus() != null ? workflow.getStatus().name() : "DRAFT",
+                defObj,
+                nodeCount,
+                edgeCount,
+                stepNames
+        );
+    }
+
+    public List<WorkflowResponse> importWorkflowBundle(String rawJson, String username) {
+        User user = findUser(username);
+        List<WorkflowResponse> created = new ArrayList<>();
+
+        try {
+            JsonNode root = objectMapper.readTree(rawJson);
+            List<JsonNode> workflowNodes = new ArrayList<>();
+
+            if (root.isArray()) {
+                root.forEach(workflowNodes::add);
+            } else if (root.has("workflows") && root.path("workflows").isArray()) {
+                root.path("workflows").forEach(workflowNodes::add);
+            } else {
+                workflowNodes.add(root);
+            }
+
+            for (JsonNode item : workflowNodes) {
+                String name = item.path("name").asText("Imported Workflow");
+                String desc = item.path("description").asText("Imported automation model");
+
+                String defStr = "{}";
+                if (item.has("definition")) {
+                    JsonNode defNode = item.get("definition");
+                    if (defNode.isTextual()) {
+                        defStr = defNode.asText();
+                    } else {
+                        defStr = objectMapper.writeValueAsString(defNode);
+                    }
+                }
+
+                WorkflowCreateRequest req = new WorkflowCreateRequest();
+                req.setName(name);
+                req.setDescription(desc);
+                req.setDefinition(defStr);
+                req.setStatus(WorkflowStatus.DRAFT);
+
+                WorkflowResponse resp = createWorkflow(req, username);
+                created.add(resp);
+            }
+        } catch (Exception ex) {
+            throw new IllegalArgumentException("Invalid workflow blueprint JSON: " + ex.getMessage(), ex);
+        }
+
+        return created;
+    }
+
+
     public ExecutionResult executeWorkflow(Long id, String username) {
         return executeWorkflow(id, null, username);
     }
@@ -147,6 +272,13 @@ public class WorkflowService {
                 ? taskExecutionService.executeWorkflow(workflow, inputPayload)
                 : taskExecutionService.executeWorkflow(workflow);
         auditLogService.record(actor, "WORKFLOW_EXECUTED", "Workflow", workflow.getId().toString(), metadata(workflow));
+        return result;
+    }
+
+    public ExecutionResult retryFailedExecution(Long workflowId, Long executionLogId, String customPayload, String username) {
+        User actor = findUser(username);
+        ExecutionResult result = taskExecutionService.retryFailedExecution(workflowId, executionLogId, customPayload, username);
+        auditLogService.record(actor, "WORKFLOW_DLQ_RETRIED", "Workflow", workflowId.toString(), "{\"executionLogId\":" + executionLogId + "}");
         return result;
     }
 
@@ -213,6 +345,111 @@ public class WorkflowService {
         return workflowWebhookService.simulateWebhook(workflowId, username, payloadJson, bypassSignature, customSignature, customTimestamp);
     }
 
+    public WebhookTransformPreviewResponse previewWebhookTransform(WebhookTransformPreviewRequest request) {
+        Map<String, Object> transformed = new LinkedHashMap<>();
+        List<String> warnings = new ArrayList<>();
+        int fieldsMapped = 0;
+
+        if (request == null || request.samplePayload() == null || request.samplePayload().isBlank()) {
+            return new WebhookTransformPreviewResponse(transformed, 0, List.of("Sample payload is empty"));
+        }
+
+        try {
+            JsonNode root = objectMapper.readTree(request.samplePayload());
+            JsonNode scope = root;
+
+            if (request.extractPath() != null && !request.extractPath().isBlank()) {
+                JsonNode extracted = resolveNodePath(root, request.extractPath());
+                if (extracted != null && !extracted.isMissingNode()) {
+                    scope = extracted;
+                }
+            }
+
+            if (request.fieldMappings() != null && !request.fieldMappings().isEmpty()) {
+                for (WebhookTransformPreviewRequest.FieldMappingRule rule : request.fieldMappings()) {
+                    String target = rule.targetField();
+                    String source = rule.sourcePath();
+                    String def = rule.defaultValue();
+
+                    if (target != null && !target.isBlank()) {
+                        JsonNode val = resolveNodePath(scope, source);
+                        if (val == null || val.isMissingNode() || val.isNull()) {
+                            if (def != null && !def.isBlank()) {
+                                transformed.put(target, def);
+                                fieldsMapped++;
+                            } else {
+                                transformed.put(target, null);
+                                warnings.add("Path '" + source + "' not found; assigned null");
+                            }
+                        } else {
+                            transformed.put(target, objectMapper.convertValue(val, Object.class));
+                            fieldsMapped++;
+                        }
+                    }
+                }
+            } else if (request.mappings() != null && !request.mappings().isEmpty()) {
+                for (Map.Entry<String, String> entry : request.mappings().entrySet()) {
+                    String target = entry.getKey();
+                    String source = entry.getValue();
+                    JsonNode val = resolveNodePath(scope, source);
+                    if (val == null || val.isMissingNode() || val.isNull()) {
+                        transformed.put(target, null);
+                        warnings.add("Path '" + source + "' not found; assigned null");
+                    } else {
+                        transformed.put(target, objectMapper.convertValue(val, Object.class));
+                        fieldsMapped++;
+                    }
+                }
+            } else if (scope.isObject()) {
+                scope.fields().forEachRemaining(e -> transformed.put(e.getKey(), objectMapper.convertValue(e.getValue(), Object.class)));
+                fieldsMapped = scope.size();
+            }
+
+            return new WebhookTransformPreviewResponse(transformed, fieldsMapped, warnings);
+        } catch (Exception ex) {
+            return new WebhookTransformPreviewResponse(transformed, 0, List.of("Invalid JSON payload: " + ex.getMessage()));
+        }
+    }
+
+    private JsonNode resolveNodePath(JsonNode root, String path) {
+        if (root == null || path == null || path.isBlank()) {
+            return root;
+        }
+        String cleanPath = path.trim();
+        if (cleanPath.startsWith("$.")) {
+            cleanPath = cleanPath.substring(2);
+        } else if (cleanPath.startsWith("$")) {
+            cleanPath = cleanPath.substring(1);
+        }
+        if (cleanPath.startsWith(".")) {
+            cleanPath = cleanPath.substring(1);
+        }
+        if (cleanPath.isBlank()) {
+            return root;
+        }
+
+        JsonNode current = root;
+        String normalized = cleanPath.replaceAll("\\[(\\d+)\\]", ".$1");
+        for (String segment : normalized.split("\\.")) {
+            if (segment.isBlank()) {
+                continue;
+            }
+            if (current == null || current.isMissingNode() || current.isNull()) {
+                return null;
+            }
+            if (current.isArray()) {
+                try {
+                    current = current.path(Integer.parseInt(segment));
+                } catch (NumberFormatException exception) {
+                    return null;
+                }
+            } else {
+                current = current.path(segment);
+            }
+        }
+        return current;
+    }
+
     private Workflow findWorkflow(Long id) {
         return workflowRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Workflow not found: " + id));
@@ -254,8 +491,8 @@ public class WorkflowService {
                 return;
             }
 
-            List<Task> syncedTasks = new ArrayList<>();
-            int order = 0;
+            JsonNode edges = root.path("edges");
+            Map<String, JsonNode> validNodes = new LinkedHashMap<>();
             for (JsonNode node : nodes) {
                 String nodeId = node.path("id").asText("");
                 JsonNode data = node.path("data");
@@ -264,12 +501,73 @@ public class WorkflowService {
                 if (typeValue.isBlank() || "start".equalsIgnoreCase(nodeId) || "start".equalsIgnoreCase(label)) {
                     continue;
                 }
+                validNodes.put(nodeId, node);
+            }
+
+            // Build DAG adjacency and in-degree maps based on connection edges
+            Map<String, List<String>> adjacency = new LinkedHashMap<>();
+            Map<String, Integer> inDegree = new LinkedHashMap<>();
+            for (String nodeId : validNodes.keySet()) {
+                adjacency.put(nodeId, new ArrayList<>());
+                inDegree.put(nodeId, 0);
+            }
+
+            if (edges.isArray()) {
+                for (JsonNode edge : edges) {
+                    String source = edge.path("source").asText("");
+                    String target = edge.path("target").asText("");
+                    if (validNodes.containsKey(source) && validNodes.containsKey(target)) {
+                        adjacency.get(source).add(target);
+                        inDegree.put(target, inDegree.get(target) + 1);
+                    }
+                }
+            }
+
+            // Kahn's algorithm for topological sorting
+            Queue<String> queue = new ArrayDeque<>();
+            for (Map.Entry<String, Integer> entry : inDegree.entrySet()) {
+                if (entry.getValue() == 0) {
+                    queue.add(entry.getKey());
+                }
+            }
+
+            List<String> sortedNodeIds = new ArrayList<>();
+            while (!queue.isEmpty()) {
+                String current = queue.poll();
+                sortedNodeIds.add(current);
+                for (String neighbor : adjacency.getOrDefault(current, List.of())) {
+                    inDegree.put(neighbor, inDegree.get(neighbor) - 1);
+                    if (inDegree.get(neighbor) == 0) {
+                        queue.add(neighbor);
+                    }
+                }
+            }
+
+            // Append any disconnected nodes or nodes in cycles
+            for (String nodeId : validNodes.keySet()) {
+                if (!sortedNodeIds.contains(nodeId)) {
+                    sortedNodeIds.add(nodeId);
+                }
+            }
+
+            List<Task> syncedTasks = new ArrayList<>();
+            int order = 0;
+            for (String nodeId : sortedNodeIds) {
+                JsonNode node = validNodes.get(nodeId);
+                JsonNode data = node.path("data");
+                String label = data.path("label").asText("");
+                String typeValue = data.path("type").asText("");
+
+                com.fasterxml.jackson.databind.node.ObjectNode configNode = data.isObject()
+                        ? ((com.fasterxml.jackson.databind.node.ObjectNode) data).deepCopy()
+                        : objectMapper.createObjectNode();
+                configNode.put("nodeId", nodeId);
 
                 Task task = new Task();
                 task.setWorkflow(workflow);
                 task.setName(label.isBlank() ? typeValue + " Tool" : label);
                 task.setType(resolveTaskType(typeValue));
-                task.setConfig(objectMapper.writeValueAsString(data));
+                task.setConfig(objectMapper.writeValueAsString(configNode));
                 task.setOrderIndex(order++);
                 task.setRetryCount(Math.max(0, data.path("retryCount").asInt(0)));
                 task.setTimeoutSeconds(300);
@@ -281,7 +579,7 @@ public class WorkflowService {
                 taskRepository.saveAll(syncedTasks);
             }
         } catch (Exception exception) {
-            throw new IllegalArgumentException("Workflow designer model is not valid JSON");
+            throw new IllegalArgumentException("Workflow designer model is not valid JSON", exception);
         }
     }
 

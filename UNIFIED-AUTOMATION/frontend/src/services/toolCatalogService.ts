@@ -1,5 +1,5 @@
 import type { ApiResponse } from "../types/api";
-import type { CustomTool } from "../types/tool";
+import type { CustomTool, ToolTestRequest, ToolTestResponse } from "../types/tool";
 import { api } from "./api";
 
 export const toolCatalogApi = api.injectEndpoints({
@@ -12,7 +12,11 @@ export const toolCatalogApi = api.injectEndpoints({
       query: (payload) => ({ url: "/tools/catalog", method: "POST", data: payload }),
       invalidatesTags: ["Tool"],
     }),
+    testTool: builder.mutation<ApiResponse<ToolTestResponse>, ToolTestRequest>({
+      query: (payload) => ({ url: "/tools/catalog/test", method: "POST", data: payload }),
+    }),
   }),
 });
 
-export const { useGetToolCatalogQuery, useCreateToolMutation } = toolCatalogApi;
+export const { useGetToolCatalogQuery, useCreateToolMutation, useTestToolMutation } = toolCatalogApi;
+

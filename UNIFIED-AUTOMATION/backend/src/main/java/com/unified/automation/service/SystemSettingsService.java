@@ -31,9 +31,12 @@ public class SystemSettingsService {
     private static final String DEFAULT_EXECUTION_TIMEOUT_SECONDS = "defaultExecutionTimeoutSeconds";
 
     private final SystemSettingRepository systemSettingRepository;
+    private final CredentialService credentialService;
 
-    public SystemSettingsService(SystemSettingRepository systemSettingRepository) {
+    public SystemSettingsService(SystemSettingRepository systemSettingRepository,
+                                 CredentialService credentialService) {
         this.systemSettingRepository = systemSettingRepository;
+        this.credentialService = credentialService;
     }
 
     @Transactional(readOnly = true)
@@ -62,7 +65,7 @@ public class SystemSettingsService {
         upsert(SMTP_PORT, request.smtpPort() == null ? "587" : String.valueOf(request.smtpPort()));
         upsert(SMTP_USERNAME, request.smtpUsername());
         if (request.smtpPassword() != null && !request.smtpPassword().isBlank()) {
-            upsert(SMTP_PASSWORD, request.smtpPassword());
+            upsert(SMTP_PASSWORD, credentialService.encryptSecret(request.smtpPassword()));
         }
         upsert(SMTP_FROM_EMAIL, request.smtpFromEmail());
         upsert(DEFAULT_EXECUTION_TIMEOUT_SECONDS, request.defaultExecutionTimeoutSeconds());
@@ -77,11 +80,31 @@ public class SystemSettingsService {
     }
 
     @Transactional(readOnly = true)
+    public String getDecryptedSmtpPassword() {
+        String encrypted = getSettingValue(SMTP_PASSWORD);
+        if (encrypted == null || encrypted.isBlank()) {
+            return null;
+        }
+        try {
+            return credentialService.decryptSecret(encrypted);
+        } catch (Exception e) {
+            return encrypted;
+        }
+    }
+
+    @Transactional(readOnly = true)
     public void testSmtpConnection(SmtpTestRequest request) {
         String username = normalize(request.smtpUsername());
         String password = normalize(request.smtpPassword());
         if (password == null) {
-            password = getSettingValue(SMTP_PASSWORD);
+            String encrypted = getSettingValue(SMTP_PASSWORD);
+            if (encrypted != null && !encrypted.isBlank()) {
+                try {
+                    password = credentialService.decryptSecret(encrypted);
+                } catch (Exception e) {
+                    password = encrypted;
+                }
+            }
         }
 
         String fromEmail = normalize(request.smtpFromEmail());

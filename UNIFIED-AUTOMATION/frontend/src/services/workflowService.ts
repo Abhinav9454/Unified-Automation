@@ -2,12 +2,19 @@ import { api } from "./api";
 import type { ApiResponse } from "../types/api";
 import type {
   Workflow,
+  WorkflowAiGenerateRequest,
+  WorkflowAiGenerateResponse,
   WorkflowExecutionResult,
   WorkflowFormValues,
   WorkflowStatus,
   WorkflowVersion,
   WorkflowWebhook,
+  WorkflowExportBlueprint,
+  WorkflowBatchExportBundle,
+  WebhookTransformPreviewRequest,
+  WebhookTransformPreviewResponse,
 } from "../types/workflow";
+
 
 export const workflowsApi = api.injectEndpoints({
   endpoints: (builder) => ({
@@ -86,6 +93,49 @@ export const workflowsApi = api.injectEndpoints({
       }),
       invalidatesTags: ["Workflow", "Report"],
     }),
+    generateWorkflowAi: builder.mutation<ApiResponse<WorkflowAiGenerateResponse>, WorkflowAiGenerateRequest>({
+      query: (body) => ({
+        url: "/workflows/ai-generate",
+        method: "POST",
+        data: body,
+      }),
+    }),
+    exportWorkflow: builder.query<ApiResponse<WorkflowExportBlueprint>, number>({
+      query: (id) => ({ url: `/workflows/${id}/export` }),
+    }),
+    exportWorkflowBatch: builder.mutation<ApiResponse<WorkflowBatchExportBundle>, number[]>({
+      query: (ids) => ({
+        url: "/workflows/export-batch",
+        method: "POST",
+        data: ids,
+      }),
+    }),
+    importWorkflowBundle: builder.mutation<ApiResponse<Workflow[]>, unknown>({
+      query: (payload) => ({
+        url: "/workflows/import-bundle",
+        method: "POST",
+        data: payload,
+      }),
+      invalidatesTags: ["Workflow", "Report"],
+    }),
+    previewWebhookTransform: builder.mutation<ApiResponse<WebhookTransformPreviewResponse>, WebhookTransformPreviewRequest>({
+      query: (payload) => ({
+        url: "/workflows/transform-preview",
+        method: "POST",
+        data: payload,
+      }),
+    }),
+    retryFailedExecution: builder.mutation<
+      ApiResponse<WorkflowExecutionResult>,
+      { id: number; executionLogId: number; payload?: string }
+    >({
+      query: ({ id, executionLogId, payload }) => ({
+        url: `/workflows/${id}/retry-failed/${executionLogId}`,
+        method: "POST",
+        data: payload ? { payload } : undefined,
+      }),
+      invalidatesTags: ["Workflow", "Report"],
+    }),
   }),
 });
 
@@ -94,6 +144,13 @@ export const {
   useDeleteWorkflowMutation,
   useDuplicateWorkflowMutation,
   useExecuteWorkflowMutation,
+  useGenerateWorkflowAiMutation,
+  useExportWorkflowQuery,
+  useLazyExportWorkflowQuery,
+  useExportWorkflowBatchMutation,
+  useImportWorkflowBundleMutation,
+  usePreviewWebhookTransformMutation,
+  useRetryFailedExecutionMutation,
   useGetWorkflowQuery,
   useGetWorkflowVersionsQuery,
   useGetWorkflowWebhookQuery,
@@ -103,3 +160,4 @@ export const {
   useUpdateWorkflowStatusMutation,
   useUpdateWorkflowMutation,
 } = workflowsApi;
+
