@@ -2,86 +2,122 @@ import {
   BankOutlined,
   AppstoreAddOutlined,
   AuditOutlined,
+  BellOutlined,
+  BulbFilled,
+  BulbOutlined,
   CodeOutlined,
+  CreditCardOutlined,
   DashboardOutlined,
+  FileTextOutlined,
   KeyOutlined,
   LineChartOutlined,
-  FileTextOutlined,
-  ToolOutlined,
+  LogoutOutlined,
+  MenuFoldOutlined,
+  MenuUnfoldOutlined,
   ProfileOutlined,
+  SearchOutlined,
   SettingOutlined,
   TeamOutlined,
   SafetyCertificateOutlined,
   CheckCircleOutlined,
-  UnorderedListOutlined,
-  UserOutlined,
+  ThunderboltFilled,
   ThunderboltOutlined,
-  CreditCardOutlined,
+  ToolOutlined,
+  UnorderedListOutlined,
+  UserAddOutlined,
+  UserOutlined,
 } from "@ant-design/icons";
-import { Badge, Grid, Layout, Menu, Space, Typography, type MenuProps } from "antd";
-import { useMemo, useState } from "react";
+import { Avatar, Badge, Button, Dropdown, Grid, Layout, Menu, Space, Tag, Tooltip, Typography, type MenuProps } from "antd";
+import { useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import { useGetPendingCountsQuery } from "../../services/approvalService";
 import { useAppDispatch, useAppSelector } from "../../store/hooks";
-import { setSidebarCollapsed } from "../../store/slices/uiSlice";
+import { logout } from "../../store/slices/authSlice";
+import { setSidebarCollapsed, setTheme, toggleSidebar } from "../../store/slices/uiSlice";
 import { ROUTES } from "../../utils/constants";
+
+const { Text } = Typography;
 
 export function Sidebar() {
   const navigate = useNavigate();
   const location = useLocation();
   const dispatch = useAppDispatch();
   const collapsed = useAppSelector((state) => state.ui.sidebarCollapsed);
+  const themeMode = useAppSelector((state) => state.ui.theme);
+  const isDark = themeMode === "dark";
   const { isAdmin, user } = useAuth();
+
+  // Polling every 10s for real-time live connection to user requests
   const { data: pendingData } = useGetPendingCountsQuery(undefined, {
     pollingInterval: 10000,
     skip: !user,
   });
+
   const screens = Grid.useBreakpoint();
   const isMobile = !screens.md;
   const effectiveCollapsed = isMobile ? collapsed : collapsed;
 
+  const pendingCounts = pendingData?.data || { pendingApprovals: 0, pendingUsers: 0, totalPending: 0 };
+  const hasPending = pendingCounts.totalPending > 0;
+
+  // Navigation Items
   const items: MenuProps["items"] = useMemo(() => {
     const base: MenuProps["items"] = [
-      { type: "group", label: "Overview", children: [
-      { key: ROUTES.dashboard, icon: <DashboardOutlined />, label: "Dashboard" },
-      { key: ROUTES.analytics, icon: <LineChartOutlined />, label: "Analytics" },
-      ] },
-      { type: "group", label: "Build", children: [
-      { key: ROUTES.templates, icon: <AppstoreAddOutlined />, label: "Templates" },
-      { key: ROUTES.developer, icon: <CodeOutlined />, label: "Developer" },
-      { key: ROUTES.tools, icon: <ToolOutlined />, label: "Tools" },
-      { key: ROUTES.workflows, icon: <ProfileOutlined />, label: "Workflows" },
-      { key: ROUTES.tasks, icon: <UnorderedListOutlined />, label: "Tasks" },
-      ] },
-      { type: "group", label: "Operate", children: [
-      { key: ROUTES.reports, icon: <FileTextOutlined />, label: "Reports" },
-      { key: ROUTES.credentials, icon: <SafetyCertificateOutlined />, label: "Credentials" },
-      { key: ROUTES.auditLogs, icon: <AuditOutlined />, label: "Audit Logs" },
-      { key: ROUTES.invites, icon: <TeamOutlined />, label: "Invites" },
       {
-        key: ROUTES.approvals,
-        icon: (
-          <Badge count={isAdmin ? (pendingData?.data?.totalPending || 0) : (pendingData?.data?.pendingApprovals || 0)} size="small" offset={[6, 0]}>
-            <CheckCircleOutlined />
-          </Badge>
-        ),
-        label: "Approvals & Requests",
+        type: "group",
+        label: "Overview",
+        children: [
+          { key: ROUTES.dashboard, icon: <DashboardOutlined />, label: "Dashboard" },
+          { key: ROUTES.analytics, icon: <LineChartOutlined />, label: "Analytics" },
+        ],
       },
-      { key: ROUTES.billing, icon: <CreditCardOutlined />, label: "Billing & Plans" },
-      { key: ROUTES.profile, icon: <UserOutlined />, label: "Profile" },
-      ] },
+      {
+        type: "group",
+        label: "Build",
+        children: [
+          { key: ROUTES.templates, icon: <AppstoreAddOutlined />, label: "Templates" },
+          { key: ROUTES.developer, icon: <CodeOutlined />, label: "Developer" },
+          { key: ROUTES.tools, icon: <ToolOutlined />, label: "Tools" },
+          { key: ROUTES.workflows, icon: <ProfileOutlined />, label: "Workflows" },
+          { key: ROUTES.tasks, icon: <UnorderedListOutlined />, label: "Tasks" },
+        ],
+      },
+      {
+        type: "group",
+        label: "Operate",
+        children: [
+          { key: ROUTES.reports, icon: <FileTextOutlined />, label: "Reports" },
+          { key: ROUTES.credentials, icon: <SafetyCertificateOutlined />, label: "Credentials" },
+          { key: ROUTES.auditLogs, icon: <AuditOutlined />, label: "Audit Logs" },
+          { key: ROUTES.invites, icon: <TeamOutlined />, label: "Invites" },
+          {
+            key: ROUTES.approvals,
+            icon: (
+              <Badge
+                count={isAdmin ? pendingCounts.totalPending : pendingCounts.pendingApprovals}
+                size="small"
+                offset={[6, 0]}
+              >
+                <CheckCircleOutlined />
+              </Badge>
+            ),
+            label: "Approvals & Requests",
+          },
+          { key: ROUTES.billing, icon: <CreditCardOutlined />, label: "Billing & Plans" },
+          { key: ROUTES.profile, icon: <UserOutlined />, label: "Profile" },
+        ],
+      },
     ];
 
     if (isAdmin) {
       base.push({
-        key: "admin",
-        icon: <TeamOutlined />,
-        label: "Admin",
+        type: "group",
+        label: "Administration",
         children: [
-          { key: ROUTES.adminUsers, label: "Users" },
+          { key: ROUTES.adminUsers, icon: <TeamOutlined />, label: "Users" },
           { key: ROUTES.adminApiKeys, icon: <KeyOutlined />, label: "API Keys" },
-          { key: ROUTES.adminRoles, label: "Roles" },
+          { key: ROUTES.adminRoles, icon: <SafetyCertificateOutlined />, label: "Roles" },
           { key: ROUTES.adminOrganizations, icon: <BankOutlined />, label: "Companies" },
           { key: ROUTES.adminSettings, icon: <SettingOutlined />, label: "Settings" },
         ],
@@ -89,7 +125,161 @@ export function Sidebar() {
     }
 
     return base;
-  }, [isAdmin]);
+  }, [isAdmin, pendingCounts]);
+
+  // User Profile Dropdown Menu
+  const userMenuItems: MenuProps["items"] = [
+    {
+      key: "user-info",
+      label: (
+        <div style={{ padding: "4px 0" }}>
+          <Text strong style={{ display: "block" }}>
+            {user?.firstName ? `${user.firstName} ${user.lastName || ""}` : user?.username}
+          </Text>
+          <Text type="secondary" style={{ fontSize: 12 }}>
+            {user?.email}
+          </Text>
+        </div>
+      ),
+      disabled: true,
+    },
+    { type: "divider" },
+    {
+      key: "profile",
+      icon: <UserOutlined />,
+      label: "My Profile",
+      onClick: () => navigate(ROUTES.profile),
+    },
+    ...(isAdmin
+      ? [
+          {
+            key: "approvals",
+            icon: <CheckCircleOutlined />,
+            label: `Review Queue ${hasPending ? `(${pendingCounts.totalPending})` : ""}`,
+            onClick: () => navigate(ROUTES.approvals),
+          },
+          {
+            key: "settings",
+            icon: <SettingOutlined />,
+            label: "System Settings",
+            onClick: () => navigate(ROUTES.adminSettings),
+          },
+        ]
+      : []),
+    { type: "divider" },
+    {
+      key: "theme",
+      icon: isDark ? <BulbFilled style={{ color: "#fbbf24" }} /> : <BulbOutlined />,
+      label: isDark ? "Switch to Light Mode" : "Switch to Dark Mode",
+      onClick: () => dispatch(setTheme(isDark ? "light" : "dark")),
+    },
+    { type: "divider" },
+    {
+      key: "logout",
+      icon: <LogoutOutlined />,
+      danger: true,
+      label: "Logout",
+      onClick: () => dispatch(logout()),
+    },
+  ];
+
+  // Notification Items Dropdown
+  const notificationItems: MenuProps["items"] = useMemo(() => {
+    if (!isAdmin) {
+      return [
+        {
+          key: "status-ok",
+          label: (
+            <div style={{ padding: "8px 12px" }}>
+              <Text strong style={{ display: "block", color: "#10b981" }}>
+                Active & Connected
+              </Text>
+              <Text type="secondary" style={{ fontSize: 12 }}>
+                All systems normal. Your requests are monitored.
+              </Text>
+            </div>
+          ),
+        },
+      ];
+    }
+
+    if (!hasPending) {
+      return [
+        {
+          key: "no-pending",
+          label: (
+            <div style={{ padding: "8px 12px", minWidth: 220 }}>
+              <Text strong style={{ display: "block", color: "#10b981" }}>
+                No Pending Requests
+              </Text>
+              <Text type="secondary" style={{ fontSize: 12 }}>
+                All workflow executions and signups are verified.
+              </Text>
+            </div>
+          ),
+        },
+      ];
+    }
+
+    return [
+      {
+        key: "header-title",
+        label: (
+          <div style={{ padding: "4px 8px" }}>
+            <Text strong style={{ fontSize: 13 }}>
+              Pending Admin Approvals ({pendingCounts.totalPending})
+            </Text>
+          </div>
+        ),
+        disabled: true,
+      },
+      { type: "divider" },
+      ...(pendingCounts.pendingApprovals > 0
+        ? [
+            {
+              key: "workflow-reqs",
+              icon: <ThunderboltOutlined style={{ color: "#f59e0b" }} />,
+              label: (
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+                  <span>Workflow Requests</span>
+                  <Tag color="gold" style={{ margin: 0 }}>
+                    {pendingCounts.pendingApprovals}
+                  </Tag>
+                </div>
+              ),
+              onClick: () => navigate(ROUTES.approvals),
+            },
+          ]
+        : []),
+      ...(pendingCounts.pendingUsers > 0
+        ? [
+            {
+              key: "user-reqs",
+              icon: <UserAddOutlined style={{ color: "#3b82f6" }} />,
+              label: (
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+                  <span>User Registrations</span>
+                  <Tag color="blue" style={{ margin: 0 }}>
+                    {pendingCounts.pendingUsers}
+                  </Tag>
+                </div>
+              ),
+              onClick: () => navigate(`${ROUTES.approvals}?tab=users`),
+            },
+          ]
+        : []),
+      { type: "divider" },
+      {
+        key: "open-approvals",
+        label: (
+          <div style={{ textAlign: "center", color: "#6366f1", fontWeight: 600, padding: "2px 0" }}>
+            Open Review & Approvals Center →
+          </div>
+        ),
+        onClick: () => navigate(ROUTES.approvals),
+      },
+    ];
+  }, [hasPending, isAdmin, navigate, pendingCounts]);
 
   return (
     <Layout.Sider
@@ -102,21 +292,59 @@ export function Sidebar() {
       theme="light"
       trigger={null}
     >
-      <div className="sidebar-brand" aria-label="Unified Automation">
-        {effectiveCollapsed ? (
-          <Typography.Text strong>UA</Typography.Text>
-        ) : (
-          <Space className="sidebar-brand-lockup" size={12}>
-            <span className="sidebar-brand-mark">
-              <ThunderboltOutlined />
-            </span>
-            <span className="sidebar-brand-text">
-              <Typography.Text strong>Unified</Typography.Text>
-              <Typography.Text>Automation</Typography.Text>
-            </span>
-          </Space>
+      {/* Brand Header */}
+      <div className="sidebar-brand-row">
+        <div
+          className="sidebar-brand"
+          onClick={() => navigate(ROUTES.dashboard)}
+          role="button"
+          tabIndex={0}
+          aria-label="Unified Automation Dashboard"
+        >
+          <span className="sidebar-brand-mark">
+            <ThunderboltFilled />
+          </span>
+          {!effectiveCollapsed && (
+            <div className="sidebar-brand-text">
+              <Text strong>Unified</Text>
+              <Text>Automation</Text>
+            </div>
+          )}
+        </div>
+
+        {!effectiveCollapsed && !isMobile && (
+          <Tooltip title="Collapse sidebar">
+            <Button
+              type="text"
+              size="small"
+              icon={<MenuFoldOutlined style={{ color: "#94a3b8", fontSize: 16 }} />}
+              className="sidebar-collapse-btn"
+              onClick={() => dispatch(setSidebarCollapsed(true))}
+            />
+          </Tooltip>
         )}
       </div>
+
+      {/* Quick Search Button */}
+      <div className="sidebar-search-container">
+        <div
+          className="sidebar-search-btn"
+          onClick={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true }))}
+          role="button"
+          tabIndex={0}
+          title="Search commands and workflows (Ctrl K)"
+        >
+          <SearchOutlined style={{ color: "#818cf8", fontSize: 15 }} />
+          {!effectiveCollapsed && (
+            <>
+              <span className="sidebar-search-placeholder">Quick Search</span>
+              <kbd className="sidebar-kbd">Ctrl K</kbd>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Main Navigation Menu */}
       <Menu
         mode="inline"
         selectedKeys={[location.pathname]}
@@ -130,18 +358,132 @@ export function Sidebar() {
         inlineCollapsed={effectiveCollapsed}
         className="sidebar-menu"
       />
+
+      {/* Workspace Status Card (When Expanded) */}
       {!effectiveCollapsed && (
         <div className="sidebar-workspace-card">
-          <Typography.Text className="sidebar-card-kicker">Workspace</Typography.Text>
-          <Typography.Text strong className="sidebar-card-title">
+          <Text className="sidebar-card-kicker">Workspace</Text>
+          <Text strong className="sidebar-card-title">
             {user?.organizationName || "Unified Automation"}
-          </Typography.Text>
+          </Text>
           <div className="sidebar-card-status">
             <span />
             Live systems online
           </div>
         </div>
       )}
+
+      {/* Bottom User Profile & Controls Panel */}
+      <div className="sidebar-footer-panel">
+        {!effectiveCollapsed ? (
+          <div className="sidebar-user-expanded">
+            <Dropdown menu={{ items: userMenuItems }} placement="topRight" trigger={["click"]}>
+              <div className="sidebar-user-info" role="button" tabIndex={0}>
+                <Avatar
+                  src={user?.avatarUrl}
+                  icon={<UserOutlined />}
+                  style={{ backgroundColor: "#4f46e5", flexShrink: 0 }}
+                  size={34}
+                />
+                <div className="sidebar-user-text">
+                  <Text strong className="sidebar-user-name">
+                    {user?.firstName ? `${user.firstName} ${user.lastName || ""}` : user?.username}
+                  </Text>
+                  <Text type="secondary" className="sidebar-user-email">
+                    {user?.email}
+                  </Text>
+                </div>
+              </div>
+            </Dropdown>
+
+            <div className="sidebar-user-actions">
+              <Tooltip title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}>
+                <Button
+                  type="text"
+                  shape="circle"
+                  size="small"
+                  icon={isDark ? <BulbFilled style={{ color: "#fbbf24", fontSize: 16 }} /> : <BulbOutlined style={{ fontSize: 16 }} />}
+                  onClick={() => dispatch(setTheme(isDark ? "light" : "dark"))}
+                  className="sidebar-action-btn"
+                />
+              </Tooltip>
+
+              <Dropdown menu={{ items: notificationItems }} placement="topRight" trigger={["click", "hover"]}>
+                <Button
+                  type="text"
+                  shape="circle"
+                  size="small"
+                  className="sidebar-action-btn"
+                  icon={
+                    hasPending ? (
+                      <Badge count={pendingCounts.totalPending} size="small" offset={[2, -2]}>
+                        <BellOutlined style={{ fontSize: 16, color: "#f59e0b" }} />
+                      </Badge>
+                    ) : (
+                      <Badge dot status="success" offset={[-1, 1]}>
+                        <BellOutlined style={{ fontSize: 16 }} />
+                      </Badge>
+                    )
+                  }
+                />
+              </Dropdown>
+
+              <Tooltip title="Logout">
+                <Button
+                  type="text"
+                  shape="circle"
+                  size="small"
+                  icon={<LogoutOutlined style={{ fontSize: 15 }} />}
+                  danger
+                  onClick={() => dispatch(logout())}
+                  className="sidebar-action-btn"
+                />
+              </Tooltip>
+            </div>
+          </div>
+        ) : (
+          /* Collapsed View (72px) */
+          <div className="sidebar-user-collapsed">
+            <Dropdown menu={{ items: notificationItems }} placement="topRight" trigger={["click", "hover"]}>
+              <Button
+                type="text"
+                shape="circle"
+                size="small"
+                className="sidebar-collapsed-btn"
+                icon={
+                  hasPending ? (
+                    <Badge count={pendingCounts.totalPending} size="small" offset={[2, -2]}>
+                      <BellOutlined style={{ fontSize: 18, color: "#f59e0b" }} />
+                    </Badge>
+                  ) : (
+                    <BellOutlined style={{ fontSize: 17 }} />
+                  )
+                }
+              />
+            </Dropdown>
+
+            <Dropdown menu={{ items: userMenuItems }} placement="topRight" trigger={["click"]}>
+              <Avatar
+                src={user?.avatarUrl}
+                icon={<UserOutlined />}
+                style={{ backgroundColor: "#4f46e5", cursor: "pointer" }}
+                size={34}
+              />
+            </Dropdown>
+
+            <Tooltip title="Expand sidebar">
+              <Button
+                type="text"
+                shape="circle"
+                size="small"
+                icon={<MenuUnfoldOutlined style={{ color: "#94a3b8", fontSize: 16 }} />}
+                onClick={() => dispatch(setSidebarCollapsed(false))}
+                className="sidebar-collapsed-btn"
+              />
+            </Tooltip>
+          </div>
+        )}
+      </div>
     </Layout.Sider>
   );
 }
