@@ -1,5 +1,5 @@
-import { ArrowRightOutlined, LockOutlined, RocketOutlined, UserOutlined } from "@ant-design/icons";
-import { Alert, App, Button, Divider, Input, Space, Tag, Typography } from "antd";
+import { ArrowRightOutlined, LockOutlined, UserOutlined } from "@ant-design/icons";
+import { Alert, App, Button, Input, Space, Tag, Typography } from "antd";
 import { Formik } from "formik";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -20,7 +20,6 @@ export default function Login() {
   const { isAuthenticated } = useAuth();
   const { message } = App.useApp();
   const [login, { isLoading, error }] = useLoginMutation();
-  const [demoLoading, setDemoLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const from = (location.state as { from?: Location })?.from?.pathname || ROUTES.dashboard;
@@ -31,72 +30,16 @@ export default function Login() {
     }
   }, [isAuthenticated, from, navigate]);
 
-  const handleQuickDemoLogin = async () => {
-    setDemoLoading(true);
-    setErrorMessage(null);
-    try {
-      const response = await login({ username: "admin", password: "admin123" }).unwrap();
-      dispatch(setCredentials(response.data));
-      message.success("Logged into Admin Workspace successfully!");
-      navigate(from, { replace: true });
-    } catch (err: any) {
-      const status = err?.status;
-      if (status === 502 || status === 503) {
-        setErrorMessage("Backend server is waking up on Render. Please wait 15 seconds and retry.");
-      } else {
-        setErrorMessage(err?.data?.message || err?.message || "Failed to log in to workspace.");
-      }
-    } finally {
-      setDemoLoading(false);
-    }
-  };
-
   return (
     <AuthLayout
       title="Welcome to Workspace"
       subtitle="Sign in to orchestrate workflows, monitor executions, and manage automation safely."
     >
-      <div style={{ marginBottom: 18 }}>
-        <Button
-          type="primary"
-          size="large"
-          block
-          icon={<RocketOutlined />}
-          loading={demoLoading || isLoading}
-          onClick={handleQuickDemoLogin}
-          className="demo-login-btn"
-          style={{
-            height: 46,
-            background: "linear-gradient(135deg, #6366f1 0%, #4f46e5 50%, #06b6d4 100%)",
-            border: "none",
-            boxShadow: "0 8px 24px -4px rgba(99, 102, 241, 0.45)",
-            fontWeight: 700,
-            fontSize: 15,
-          }}
-        >
-          🚀 1-Click Admin Workspace Access
-        </Button>
-        <div style={{ textAlign: "center", marginTop: 8 }}>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            Instant access with pre-configured Admin credentials
-          </Typography.Text>
-        </div>
-      </div>
-
-      <Divider plain style={{ margin: "16px 0", fontSize: 12, color: "#94a3b8" }}>
-        or sign in with credentials
-      </Divider>
-
       {errorMessage && (
         <Alert
           type="error"
           showIcon
           message={errorMessage}
-          action={
-            <Button size="small" type="primary" onClick={handleQuickDemoLogin} loading={demoLoading}>
-              Retry
-            </Button>
-          }
           style={{ marginBottom: 16 }}
         />
       )}
@@ -107,7 +50,7 @@ export default function Login() {
           showIcon
           message={
             (error as any)?.status === 502 || (error as any)?.status === 503
-              ? "Backend is waking up (cold start). Click 1-Click Access to retry."
+              ? "Backend server is starting up. Please wait a moment and try again."
               : ((error as any)?.data?.message || "Invalid credentials or server unavailable")
           }
           style={{ marginBottom: 16 }}
@@ -185,7 +128,7 @@ export default function Login() {
                 size="large"
                 type="primary"
                 htmlType="submit"
-                loading={isLoading || demoLoading}
+                loading={isLoading}
                 icon={<ArrowRightOutlined />}
                 style={{ fontWeight: 600, height: 42 }}
               >

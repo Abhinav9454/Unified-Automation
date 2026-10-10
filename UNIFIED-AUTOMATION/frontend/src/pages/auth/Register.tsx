@@ -234,9 +234,8 @@ export default function Register() {
                 {inviteToken ? "Join Workspace" : "Create Workspace"}
               </Button>
 
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginTop: 4 }}>
+              <div style={{ display: "flex", justifyContent: "center", fontSize: 13, marginTop: 4 }}>
                 <Link to={ROUTES.login}>Already have an account? Sign In</Link>
-                <Link to={`${ROUTES.login}?demo=true`}>🚀 1-Click Demo Login</Link>
               </div>
             </Space>
           </form>
