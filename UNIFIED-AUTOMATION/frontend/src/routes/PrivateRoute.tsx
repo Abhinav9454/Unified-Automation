@@ -12,7 +12,8 @@ export function PrivateRoute({ roles }: PrivateRouteProps) {
   const { isAuthenticated, user } = useAuth();
 
   if (!isAuthenticated) {
-    return <Navigate to={ROUTES.login} state={{ from: location }} replace />;
+    const next = encodeURIComponent(location.pathname + location.search);
+    return <Navigate to={`${ROUTES.login}?next=${next}`} state={{ from: location }} replace />;
   }
 
   if (
@@ -26,3 +27,6 @@ export function PrivateRoute({ roles }: PrivateRouteProps) {
 
   return <Outlet />;
 }
+
+export const RequireAuth = PrivateRoute;
+

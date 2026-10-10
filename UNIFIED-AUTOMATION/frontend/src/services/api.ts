@@ -20,13 +20,26 @@ export const axiosInstance = axios.create({
   headers: {
     "Content-Type": "application/json",
   },
+  withCredentials: true,
 });
+
+axiosInstance.interceptors.request.use((config) => {
+  const token = localStorage.getItem("accessToken");
+  if (token) {
+    config.headers = config.headers || {};
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+let isRefreshing = false;
+let refreshPromise: Promise<string | null> | null = null;
 
 const axiosBaseQuery =
   (): BaseQueryFn<AxiosArgs, unknown, { status?: number; data?: unknown }> =>
   async (args, api) => {
     const state = api.getState() as RootState;
-    const token = state.auth.accessToken;
+    const token = state.auth.accessToken || localStorage.getItem("accessToken");
     try {
       const result = await axiosInstance({
         url: args.url,
@@ -39,34 +52,63 @@ const axiosBaseQuery =
     } catch (error) {
       const axiosError = error as AxiosError;
       if (axiosError.response?.status === 401) {
-        const refreshToken = (api.getState() as RootState).auth.refreshToken;
-        if (refreshToken) {
-          try {
-            const refreshResponse = await axiosInstance.post<ApiResponse<JwtUserPayload>>("/auth/refresh-token", {
-              refreshToken,
-            });
-            api.dispatch(setCredentials(refreshResponse.data.data));
-            const retried = await axiosInstance({
-              url: args.url,
-              method: args.method ?? "GET",
-              data: args.data,
-              params: args.params,
-              headers: {
-                Authorization: `Bearer ${refreshResponse.data.data.accessToken}`,
-              },
-            });
-            return { data: retried.data };
-          } catch {
-            api.dispatch(logout());
-            if (typeof window !== "undefined") {
-              window.location.href = "/login";
+        if (!isRefreshing) {
+          isRefreshing = true;
+          refreshPromise = (async () => {
+            const refreshToken =
+              (api.getState() as RootState).auth.refreshToken || localStorage.getItem("refreshToken");
+            if (!refreshToken) {
+              api.dispatch(logout());
+              localStorage.removeItem("accessToken");
+              localStorage.removeItem("refreshToken");
+              localStorage.removeItem("user");
+              if (typeof window !== "undefined") {
+                const next = encodeURIComponent(window.location.pathname + window.location.search);
+                window.location.href = `/login?next=${next}`;
+              }
+              return null;
             }
-          }
-        } else {
-          api.dispatch(logout());
-          if (typeof window !== "undefined") {
-            window.location.href = "/login";
-          }
+
+            try {
+              const refreshResponse = await axios.post<ApiResponse<JwtUserPayload>>("/api/auth/refresh-token", {
+                refreshToken,
+              });
+              const data = refreshResponse.data.data;
+              api.dispatch(setCredentials(data));
+              localStorage.setItem("accessToken", data.accessToken);
+              if (data.refreshToken) {
+                localStorage.setItem("refreshToken", data.refreshToken);
+              }
+              return data.accessToken;
+            } catch {
+              api.dispatch(logout());
+              localStorage.removeItem("accessToken");
+              localStorage.removeItem("refreshToken");
+              localStorage.removeItem("user");
+              if (typeof window !== "undefined") {
+                const next = encodeURIComponent(window.location.pathname + window.location.search);
+                window.location.href = `/login?next=${next}`;
+              }
+              return null;
+            } finally {
+              isRefreshing = false;
+              refreshPromise = null;
+            }
+          })();
+        }
+
+        const newAccessToken = await refreshPromise;
+        if (newAccessToken) {
+          const retried = await axiosInstance({
+            url: args.url,
+            method: args.method ?? "GET",
+            data: args.data,
+            params: args.params,
+            headers: {
+              Authorization: `Bearer ${newAccessToken}`,
+            },
+          });
+          return { data: retried.data };
         }
       }
       return {
