@@ -15,16 +15,29 @@ export function AuthLayout({ children, subtitle, title }: AuthLayoutProps) {
         <Col xs={24} lg={10} xl={9}>
           <div className="auth-proof-panel">
             <span className="auth-proof-kicker">Automation OS for modern teams</span>
-            <Typography.Title level={1} className="auth-proof-title">
+            <Typography.Title
+              level={1}
+              className="auth-proof-title"
+              style={{ color: "#ffffff", margin: 0, fontWeight: 800, fontSize: 32, lineHeight: 1.25 }}
+            >
               Build, trigger, and monitor every workflow from one control room.
             </Typography.Title>
-            <Typography.Paragraph style={{ color: "rgba(255,255,255,0.72)", margin: 0 }}>
+            <Typography.Paragraph style={{ color: "rgba(255, 255, 255, 0.88)", margin: 0, fontSize: 15, lineHeight: 1.6 }}>
               Multi-company workspaces, API keys, role-based access, execution logs, and visual workflow design are wired into one SaaS-ready platform.
             </Typography.Paragraph>
             <div className="auth-proof-grid">
-              <div className="auth-proof-metric"><strong>RBAC</strong><span>admin controls</span></div>
-              <div className="auth-proof-metric"><strong>API</strong><span>external triggers</span></div>
-              <div className="auth-proof-metric"><strong>Logs</strong><span>execution audit</span></div>
+              <div className="auth-proof-metric">
+                <strong style={{ color: "#ffffff" }}>RBAC</strong>
+                <span style={{ color: "rgba(255, 255, 255, 0.85)" }}>admin controls</span>
+              </div>
+              <div className="auth-proof-metric">
+                <strong style={{ color: "#ffffff" }}>API</strong>
+                <span style={{ color: "rgba(255, 255, 255, 0.85)" }}>external triggers</span>
+              </div>
+              <div className="auth-proof-metric">
+                <strong style={{ color: "#ffffff" }}>Logs</strong>
+                <span style={{ color: "rgba(255, 255, 255, 0.85)" }}>execution audit</span>
+              </div>
             </div>
           </div>
         </Col>

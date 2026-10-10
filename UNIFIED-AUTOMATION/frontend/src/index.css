@@ -2698,30 +2698,35 @@ body[data-theme="dark"] .auth-card .ant-typography-secondary {
 
 .auth-proof-panel {
   display: grid;
-  gap: 16px;
-  padding: 36px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  gap: 18px;
+  padding: 38px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 28px;
   background:
-    linear-gradient(145deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03)),
-    radial-gradient(circle at top right, rgba(99, 102, 241, 0.28), transparent 45%);
+    linear-gradient(145deg, rgba(15, 23, 42, 0.85), rgba(30, 41, 59, 0.7)),
+    radial-gradient(circle at top right, rgba(99, 102, 241, 0.35), transparent 55%);
   color: #f8fafc;
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.18);
   backdrop-filter: blur(24px);
 }
 
 .auth-proof-kicker {
-  color: #a5b4fc;
+  color: #a5b4fc !important;
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
+.auth-proof-panel h1,
+.auth-proof-panel h1.ant-typography,
+.auth-proof-panel .auth-proof-title,
 .auth-proof-title {
   color: #ffffff !important;
   margin: 0 !important;
   font-weight: 800 !important;
+  font-size: 32px !important;
+  line-height: 1.25 !important;
 }
 
 .auth-proof-grid {
@@ -2733,22 +2738,23 @@ body[data-theme="dark"] .auth-card .ant-typography-secondary {
 
 .auth-proof-metric {
   padding: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.08);
   backdrop-filter: blur(10px);
 }
 
 .auth-proof-metric strong {
   display: block;
-  color: #ffffff;
+  color: #ffffff !important;
   font-size: 20px;
   font-weight: 700;
 }
 
 .auth-proof-metric span {
-  color: rgba(255, 255, 255, 0.75);
+  color: rgba(255, 255, 255, 0.85) !important;
   font-size: 12px;
+  font-weight: 500;
 }
 
 .auth-logo {
