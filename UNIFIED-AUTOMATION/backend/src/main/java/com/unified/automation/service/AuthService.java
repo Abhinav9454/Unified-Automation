@@ -218,11 +218,19 @@ public class AuthService {
         if (invite != null) {
             organization = invite.getOrganization();
             Role invitedRole = roleRepository.findByName(invite.getRoleName())
-                    .orElseGet(() -> roleRepository.findByName("ROLE_USER").orElseThrow());
+                    .orElseGet(() -> roleRepository.findByName("ROLE_USER").orElseGet(() -> {
+                        Role r = new Role();
+                        r.setName("ROLE_USER");
+                        return roleRepository.save(r);
+                    }));
             assignedRoles.add(invitedRole);
         } else {
             Role userRole = roleRepository.findByName("ROLE_USER")
-                    .orElseThrow(() -> new ResourceNotFoundException("Default role missing"));
+                    .orElseGet(() -> {
+                        Role r = new Role();
+                        r.setName("ROLE_USER");
+                        return roleRepository.save(r);
+                    });
             organization = resolveSignupOrganization(request);
             assignedRoles.add(userRole);
         }
