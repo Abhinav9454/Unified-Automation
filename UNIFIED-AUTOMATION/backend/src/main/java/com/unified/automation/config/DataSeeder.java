@@ -55,11 +55,9 @@ public class DataSeeder implements ApplicationRunner {
         userRepository.findByUsername(adminUsername).ifPresentOrElse(
             existing -> {
                 existing.setEnabled(true);
+                existing.setPassword(passwordEncoder.encode(adminPassword));
                 if (existing.getRoles() == null || existing.getRoles().isEmpty()) {
                     existing.setRoles(new HashSet<>(Set.of(userRole, adminRole)));
-                }
-                if (existing.getPassword() == null || existing.getPassword().isBlank()) {
-                    existing.setPassword(passwordEncoder.encode(adminPassword));
                 }
                 if (existing.getOrganization() == null) {
                     existing.setOrganization(platform);

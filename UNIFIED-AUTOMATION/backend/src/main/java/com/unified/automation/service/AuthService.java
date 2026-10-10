@@ -91,14 +91,17 @@ public class AuthService {
     }
 
     public JwtResponse login(LoginRequest request) {
-        User existingUser = userRepository.findByUsername(request.username()).orElse(null);
+        String identifier = request.username() != null ? request.username().trim() : "";
+        User existingUser = userRepository.findByUsername(identifier)
+                .or(() -> userRepository.findByEmail(identifier))
+                .orElse(null);
         if (existingUser != null && !existingUser.isEnabled()) {
             throw new UnauthorizedException("Your account is pending Admin approval. Please wait for the administrator to review and activate your account.");
         }
 
         try {
             authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(request.username(), request.password())
+                    new UsernamePasswordAuthenticationToken(existingUser != null ? existingUser.getUsername() : identifier, request.password())
             );
         } catch (org.springframework.security.authentication.DisabledException exception) {
             throw new UnauthorizedException("Your account is pending Admin approval. Please wait for the administrator to review and activate your account.");
@@ -106,7 +109,7 @@ public class AuthService {
             throw new UnauthorizedException("Invalid username or password");
         }
 
-        User user = existingUser != null ? existingUser : userRepository.findByUsername(request.username())
+        User user = existingUser != null ? existingUser : userRepository.findByUsername(identifier)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
         return buildJwtResponse(user);
     }
