@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import com.unified.automation.entity.ExecutionStatus;
 import com.unified.automation.repository.ExecutionLogRepository;
 import java.util.List;
 

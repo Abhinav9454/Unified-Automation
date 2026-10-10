@@ -1215,13 +1215,13 @@ public class TaskExecutionService {
 
         try {
             ExecutionResult childResult = executeWorkflow(childWorkflow, inputPayload);
-            output.put("childExecutionStatus", childResult.status().name());
-            output.put("childExecutionId", childResult.executionId());
-            output.put("childExecutionTimeMs", childResult.executionTimeMs());
-            output.put("success", childResult.status() == ExecutionStatus.SUCCESS);
-            if (childResult.status() == ExecutionStatus.FAILED) {
+            output.put("childExecutionStatus", childResult.getStatus() != null ? childResult.getStatus().name() : "UNKNOWN");
+            output.put("childExecutionId", childResult.getWorkflowExecutionLogId());
+            output.put("childExecutionTimeMs", childResult.getExecutionTimeMs());
+            output.put("success", childResult.getStatus() == ExecutionStatus.SUCCESS);
+            if (childResult.getStatus() == ExecutionStatus.FAILED) {
                 if (config.path("failOnError").asBoolean(true)) {
-                    throw new IllegalStateException("Sub-workflow failed: " + childResult.message());
+                    throw new IllegalStateException("Sub-workflow failed: " + childResult.getMessage());
                 }
             }
             return writeJson(output);
