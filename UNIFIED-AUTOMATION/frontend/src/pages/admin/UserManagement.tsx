@@ -2,9 +2,11 @@ import { App, Button, Card, Drawer, Form, Input, Select, Space, Switch, Table, T
 import { useState } from "react";
 import { PageSkeleton } from "../../components/common/PageSkeleton";
 import {
+  useApproveUserMutation,
   useCreateUserMutation,
   useDeleteUserMutation,
   useGetUsersQuery,
+  useRejectUserMutation,
   useUpdateUserMutation,
 } from "../../services/userService";
 import { useGetOrganizationsQuery } from "../../services/organizationService";
@@ -24,9 +26,29 @@ export default function UserManagement() {
   const [createUser] = useCreateUserMutation();
   const [updateUser] = useUpdateUserMutation();
   const [deleteUser] = useDeleteUserMutation();
+  const [approveUser] = useApproveUserMutation();
+  const [rejectUser] = useRejectUserMutation();
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [form] = Form.useForm<UserFormValues>();
+
+  const handleVerify = async (userId: number) => {
+    try {
+      await approveUser(userId).unwrap();
+      message.success("User verified successfully (Yes)");
+    } catch (err: any) {
+      message.error(err?.data?.message || "Failed to verify user");
+    }
+  };
+
+  const handleRevoke = async (userId: number) => {
+    try {
+      await rejectUser({ id: userId }).unwrap();
+      message.success("User verification revoked (No)");
+    } catch (err: any) {
+      message.error(err?.data?.message || "Failed to revoke verification");
+    }
+  };
 
   if (isFetching && !data?.data) {
     return <PageSkeleton variant="table" />;
@@ -76,14 +98,48 @@ export default function UserManagement() {
             { title: "Username", dataIndex: "username" },
             { title: "Email", dataIndex: "email" },
             { title: "Company", dataIndex: "organizationName" },
-            { title: "Enabled", dataIndex: "enabled", render: (value) => <Tag color={value ? "green" : "red"}>{value ? "YES" : "NO"}</Tag> },
             {
-              title: "Roles",
+              title: "Role",
               render: (_, record) =>
                 record.roles.map((role) => {
-                  const color = role === "ROLE_ADMIN" ? "blue" : "green";
-                  return <Tag key={role} color={color}>{role.replace("ROLE_", "")}</Tag>;
+                  const isAdminRole = role === "ROLE_ADMIN";
+                  return (
+                    <Tag key={role} color={isAdminRole ? "blue" : "default"} style={{ fontWeight: 600 }}>
+                      {isAdminRole ? "Admin" : "User"}
+                    </Tag>
+                  );
                 }),
+            },
+            {
+              title: "Verified by Admin",
+              render: (_, record) => {
+                const isVerified = record.approvalStatus === "APPROVED" || record.roles.includes("ROLE_ADMIN");
+                return (
+                  <Tag color={isVerified ? "green" : "default"} style={{ fontWeight: 600 }}>
+                    {isVerified ? "YES" : "NO"}
+                  </Tag>
+                );
+              },
+            },
+            {
+              title: "Verification Action",
+              render: (_, record) => {
+                const isVerified = record.approvalStatus === "APPROVED" || record.roles.includes("ROLE_ADMIN");
+                return isVerified ? (
+                  <Button size="small" onClick={() => handleRevoke(record.id)}>
+                    Revoke (No)
+                  </Button>
+                ) : (
+                  <Button
+                    type="primary"
+                    size="small"
+                    style={{ backgroundColor: "#10b981", borderColor: "#10b981" }}
+                    onClick={() => handleVerify(record.id)}
+                  >
+                    Yes (Verify)
+                  </Button>
+                );
+              },
             },
             {
               title: "Actions",

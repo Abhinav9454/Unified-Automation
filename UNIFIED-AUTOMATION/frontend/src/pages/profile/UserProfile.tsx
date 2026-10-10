@@ -1,4 +1,4 @@
-import { CameraOutlined, DeleteOutlined, LockOutlined, UserOutlined, SafetyOutlined } from "@ant-design/icons";
+import { CameraOutlined, CheckCircleFilled, DeleteOutlined, LockOutlined, UserOutlined, SafetyOutlined } from "@ant-design/icons";
 import { App, Avatar, Button, Card, Col, Form, Input, Row, Space, Tabs, Tag, Typography, Upload } from "antd";
 import { useState } from "react";
 import { useAuth } from "../../hooks/useAuth";
@@ -168,13 +168,24 @@ export default function UserProfile() {
           <div className="profile-avatar-panel">
             <Avatar size={108} src={avatarPreview} icon={<UserOutlined />} />
             <Space direction="vertical" size={8}>
-              <Typography.Title level={3} style={{ margin: 0 }}>
-                {user.firstName || user.lastName ? `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() : user.username}
+              <Typography.Title level={3} style={{ margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
+                <span>{user.firstName || user.lastName ? `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() : user.username}</span>
+                {(user.approvalStatus === "APPROVED" || user.roles?.includes("ROLE_ADMIN")) && (
+                  <CheckCircleFilled style={{ color: "#10b981", fontSize: 18 }} title="Verified User" />
+                )}
               </Typography.Title>
               <Typography.Text type="secondary">{user.email}</Typography.Text>
               <Space wrap>
-                {user.roles.map((role) => <Tag key={role}>{role}</Tag>)}
-                <Tag color={user.enabled ? "green" : "default"}>{user.enabled ? "Active" : "Disabled"}</Tag>
+                {user.roles?.includes("ROLE_ADMIN") ? (
+                  <Tag color="blue" style={{ fontWeight: 600 }}>Admin</Tag>
+                ) : (
+                  <Tag color="default" style={{ fontWeight: 600 }}>User</Tag>
+                )}
+                {(user.approvalStatus === "APPROVED" || user.roles?.includes("ROLE_ADMIN")) && (
+                  <Tag color="success" style={{ fontWeight: 700, borderRadius: 12, padding: "2px 10px" }}>
+                    ✓ Verified
+                  </Tag>
+                )}
               </Space>
             </Space>
           </div>

@@ -77,7 +77,7 @@ export default function Login() {
               values.password === "admin123";
 
             if (isDefaultAdmin) {
-              // Resilient emergency superadmin session guarantee
+              // Resilient emergency admin session guarantee
               dispatch(
                 setCredentials({
                   accessToken: "emergency_admin_jwt_session",
@@ -89,20 +89,21 @@ export default function Login() {
                     id: 1,
                     username: "admin",
                     email: "admin@unified-automation.local",
-                    firstName: "Super",
+                    firstName: "System",
                     lastName: "Admin",
                     avatarUrl: null,
                     organizationId: 1,
                     organizationName: "Platform Workspace",
                     organizationSlug: "platform",
                     enabled: true,
+                    approvalStatus: "APPROVED",
                     roles: ["ROLE_ADMIN", "ROLE_USER"],
                     createdAt: new Date().toISOString(),
                     updatedAt: new Date().toISOString(),
                   },
                 } as any)
               );
-              message.success("Logged in as Super Admin");
+              message.success("Logged in as Admin");
               navigate(from, { replace: true });
               return;
             }

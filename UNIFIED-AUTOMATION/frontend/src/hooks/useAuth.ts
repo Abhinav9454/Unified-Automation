@@ -11,7 +11,10 @@ export function useAuth() {
       user: auth.user,
       isAuthenticated: Boolean(auth.accessToken),
       isAdmin: Boolean(auth.user?.roles?.some((r) => r === "ROLE_ADMIN" || (r as string) === "ADMIN")),
-      isSuperAdmin: Boolean(auth.user?.roles?.some((r) => r === "ROLE_ADMIN" || (r as string) === "ADMIN")),
+      isVerified: Boolean(
+        auth.user?.approvalStatus === "APPROVED" ||
+        auth.user?.roles?.some((r) => r === "ROLE_ADMIN" || (r as string) === "ADMIN")
+      ),
     }),
     [auth],
   );

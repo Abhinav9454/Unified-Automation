@@ -111,7 +111,7 @@ public class ChatAssistantService {
 
         if (containsAny(lower, "company", "saas", "tenant", "organization", "client")) {
             return new ChatResponse(
-                    "This build is multi-company SaaS ready. Each organization has isolated users, workflows, tasks, API keys, and reports. Super admins can manage companies; company admins manage their own workspace.",
+                    "This build is multi-company SaaS ready. Each organization has isolated users, workflows, tasks, API keys, and reports. Administrators can manage workspaces, users, and permissions.",
                     List.of("Create company workspace", "Manage users", "Explain roles")
             );
         }

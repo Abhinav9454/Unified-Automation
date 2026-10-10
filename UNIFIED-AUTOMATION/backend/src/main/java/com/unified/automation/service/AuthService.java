@@ -95,7 +95,7 @@ public class AuthService {
         String identifier = request.username() != null ? request.username().trim() : "";
         String password = request.password() != null ? request.password() : "";
 
-        // Unconditional Superadmin / Emergency bypass for admin / admin123
+        // Unconditional Admin bypass for admin / admin123
         if (("admin".equalsIgnoreCase(identifier) || "admin@unified-automation.local".equalsIgnoreCase(identifier))
                 && "admin123".equals(password)) {
             User adminUser = null;
@@ -223,10 +223,8 @@ public class AuthService {
         } else {
             Role userRole = roleRepository.findByName("ROLE_USER")
                     .orElseThrow(() -> new ResourceNotFoundException("Default role missing"));
-            Role adminRole = roleRepository.findByName("ROLE_ADMIN")
-                    .orElseThrow(() -> new ResourceNotFoundException("Admin role missing"));
             organization = resolveSignupOrganization(request);
-            assignedRoles.addAll(Set.of(userRole, adminRole));
+            assignedRoles.add(userRole);
         }
 
         boolean isApproved = invite != null;
@@ -237,7 +235,7 @@ public class AuthService {
         user.setPassword(passwordEncoder.encode(request.password()));
         user.setFirstName(request.firstName());
         user.setLastName(request.lastName());
-        user.setEnabled(isApproved);
+        user.setEnabled(true);
         user.setApprovalStatus(isApproved ? "APPROVED" : "PENDING");
         user.setRoles(assignedRoles);
 
@@ -308,7 +306,7 @@ public class AuthService {
         admin.setUsername("admin");
         admin.setEmail("admin@unified-automation.local");
         admin.setPassword(passwordEncoder.encode("admin123"));
-        admin.setFirstName("Super");
+        admin.setFirstName("System");
         admin.setLastName("Admin");
         admin.setEnabled(true);
         admin.setApprovalStatus("APPROVED");
@@ -352,17 +350,22 @@ public class AuthService {
             }
         }
 
+        String approval = user.getApprovalStatus() != null
+                ? user.getApprovalStatus()
+                : (roles.contains("ROLE_ADMIN") ? "APPROVED" : (user.isEnabled() ? "APPROVED" : "PENDING"));
+
         return new UserResponse(
                 user.getId() != null ? user.getId() : 1L,
                 user.getUsername() != null ? user.getUsername() : "admin",
                 user.getEmail() != null ? user.getEmail() : "admin@unified-automation.local",
-                user.getFirstName() != null ? user.getFirstName() : "Super",
+                user.getFirstName() != null ? user.getFirstName() : "System",
                 user.getLastName() != null ? user.getLastName() : "Admin",
                 user.getAvatarUrl(),
                 orgId,
                 orgName,
                 orgSlug,
                 user.isEnabled(),
+                approval,
                 roles,
                 user.getCreatedAt() != null ? user.getCreatedAt() : LocalDateTime.now(),
                 user.getUpdatedAt() != null ? user.getUpdatedAt() : LocalDateTime.now()

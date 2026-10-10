@@ -56,8 +56,13 @@ export function Header() {
       key: "user-info",
       label: (
         <div style={{ padding: "4px 0" }}>
-          <Typography.Text strong style={{ display: "block" }}>
-            {user?.firstName ? `${user.firstName} ${user.lastName || ""}` : user?.username}
+          <Typography.Text strong style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <span>{user?.firstName ? `${user.firstName} ${user.lastName || ""}` : user?.username}</span>
+            {(user?.approvalStatus === "APPROVED" || isAdmin) && (
+              <Tag color="success" style={{ margin: 0, fontSize: 10, padding: "0 6px", borderRadius: 10 }}>
+                ✓ Verified
+              </Tag>
+            )}
           </Typography.Text>
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
             {user?.email}
@@ -293,8 +298,22 @@ export function Header() {
               }}
             />
             <span className="user-menu-name">{user?.firstName || user?.username || "User"}</span>
+            {(user?.approvalStatus === "APPROVED" || isAdmin) && (
+              <Tag
+                color="success"
+                style={{
+                  margin: 0,
+                  fontSize: 10,
+                  fontWeight: 700,
+                  borderRadius: 6,
+                  padding: "0 5px",
+                }}
+              >
+                ✓
+              </Tag>
+            )}
             <Tag
-              color={isAdmin ? "blue" : "green"}
+              color={isAdmin ? "blue" : "default"}
               style={{
                 margin: 0,
                 fontSize: 10,
