@@ -1,21 +1,45 @@
-<svg width="240" height="52" viewBox="0 0 240 52" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Unified Automation - Intelligent Orchestration Engine">
+<svg width="260" height="52" viewBox="0 0 260 52" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Unified Automation - Intelligent Orchestration Engine">
   <defs>
-    <linearGradient id="ua_brand_grad" x1="0" y1="0" x2="44" y2="44" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#6366f1"/>
-      <stop offset="0.5" stop-color="#7c3aed"/>
-      <stop offset="1" stop-color="#8b5cf6"/>
+    <linearGradient id="ua_flow_1" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#38bdf8"/>
+      <stop offset="0.5" stop-color="#6366f1"/>
+      <stop offset="1" stop-color="#a855f7"/>
     </linearGradient>
-    <filter id="ua_brand_shadow" x="0" y="2" width="52" height="52" filterUnits="userSpaceOnUse">
-      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#6366f1" flood-opacity="0.32"/>
+    <linearGradient id="ua_flow_2" x1="44" y1="4" x2="4" y2="44" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#c084fc"/>
+      <stop offset="0.5" stop-color="#818cf8"/>
+      <stop offset="1" stop-color="#22d3ee"/>
+    </linearGradient>
+    <linearGradient id="ua_badge_bg" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0f172a"/>
+      <stop offset="1" stop-color="#1e1b4b"/>
+    </linearGradient>
+    <filter id="ua_core_glow" x="14" y="14" width="20" height="20" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="2" result="blur"/>
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+    <filter id="ua_badge_shadow" x="0" y="2" width="56" height="56" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#6366f1" flood-opacity="0.38"/>
     </filter>
   </defs>
-  <!-- Brand Icon Badge -->
-  <g filter="url(#ua_brand_shadow)">
-    <rect x="2" y="2" width="44" height="44" rx="13" fill="url(#ua_brand_grad)"/>
-    <!-- Electric Lightning Bolt matching the official mark -->
-    <path d="M26.5 12L16 25.5H23.5L21.5 36L32 22.5H24.5L26.5 12Z" fill="#ffffff" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round"/>
+
+  <!-- Hexagonal Quantum Nexus Badge -->
+  <g filter="url(#ua_badge_shadow)">
+    <rect x="2" y="2" width="46" height="46" rx="14" fill="url(#ua_badge_bg)" stroke="rgba(129, 140, 248, 0.4)" stroke-width="1.2"/>
+    <!-- Outer Quantum Hexagon -->
+    <path d="M25 10L36 16.5V29.5L25 36L14 29.5V16.5L25 10Z" stroke="url(#ua_flow_1)" stroke-width="2.2" stroke-linejoin="round" fill="rgba(99, 102, 241, 0.15)"/>
+    <!-- Tri-Axial Kinetic Automation Conduits -->
+    <path d="M25 14V23M25 23L17.5 27.5M25 23L32.5 27.5" stroke="url(#ua_flow_2)" stroke-width="2" stroke-linecap="round"/>
+    <!-- Central Energy Core Spark -->
+    <circle cx="25" cy="23" r="3.5" fill="#ffffff" filter="url(#ua_core_glow)"/>
+    <circle cx="25" cy="23" r="1.8" fill="#6366f1"/>
+    <!-- Quantum Satellite Nodes -->
+    <circle cx="36" cy="16.5" r="2" fill="#38bdf8"/>
+    <circle cx="14" cy="29.5" r="2" fill="#a855f7"/>
+    <circle cx="36" cy="29.5" r="2" fill="#6366f1"/>
   </g>
+
   <!-- Wordmark -->
-  <text x="58" y="24" font-family="'Plus Jakarta Sans', Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="18.5" font-weight="800" fill="#0f172a" letter-spacing="-0.3">Unified Automation</text>
-  <text x="58" y="39" font-family="'Plus Jakarta Sans', Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="11" font-weight="700" fill="#6366f1" letter-spacing="0.2">Intelligent Orchestration Engine</text>
+  <text x="60" y="24" font-family="'Plus Jakarta Sans', Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="18.5" font-weight="800" fill="#0f172a" letter-spacing="-0.03em" class="ua-svg-title">Unified Automation</text>
+  <text x="60" y="39" font-family="'Plus Jakarta Sans', Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="11" font-weight="700" fill="#6366f1" letter-spacing="0.04em" class="ua-svg-sub">Intelligent Orchestration Engine</text>
 </svg>

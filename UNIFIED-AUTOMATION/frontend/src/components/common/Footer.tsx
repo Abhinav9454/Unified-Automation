@@ -12,6 +12,8 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ROUTES } from "../../utils/constants";
 
+import { BrandLogo } from "./BrandLogo";
+
 const { Text, Title, Paragraph } = Typography;
 
 export function Footer() {
@@ -25,20 +27,8 @@ export function Footer() {
         <Row gutter={[32, 24]} className="footer-top-row">
           <Col xs={24} sm={24} md={8} lg={7}>
             <div className="footer-brand-column">
-              <Space align="center" className="footer-brand-lockup">
-                <div className="footer-brand-mark">
-                  <ThunderboltFilled />
-                </div>
-                <div>
-                  <Title level={5} className="footer-brand-title">
-                    Unified Automation
-                  </Title>
-                  <Text className="footer-brand-subtitle">
-                    Intelligent Orchestration Engine
-                  </Text>
-                </div>
-              </Space>
-              <Paragraph className="footer-brand-description">
+              <BrandLogo size="md" showSubtitle={true} to={ROUTES.home} />
+              <Paragraph className="footer-brand-description" style={{ marginTop: 14 }}>
                 Enterprise workflow automation, task execution pipelines, and distributed event triggers with real-time auditability.
               </Paragraph>
               <div

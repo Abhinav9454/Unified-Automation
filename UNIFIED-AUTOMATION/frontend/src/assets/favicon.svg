@@ -1,14 +1,22 @@
 <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <linearGradient id="fav_grad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#6366f1"/>
-      <stop offset="0.5" stop-color="#7c3aed"/>
-      <stop offset="1" stop-color="#8b5cf6"/>
+    <linearGradient id="fav_flow" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#38bdf8"/>
+      <stop offset="0.5" stop-color="#6366f1"/>
+      <stop offset="1" stop-color="#a855f7"/>
     </linearGradient>
-    <filter id="fav_shadow" x="0" y="2" width="64" height="64" filterUnits="userSpaceOnUse">
-      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#6366f1" flood-opacity="0.35"/>
+    <linearGradient id="fav_bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0f172a"/>
+      <stop offset="1" stop-color="#1e1b4b"/>
+    </linearGradient>
+    <filter id="fav_glow" x="20" y="20" width="24" height="24" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
     </filter>
   </defs>
-  <rect width="64" height="64" rx="18" fill="url(#fav_grad)" filter="url(#fav_shadow)"/>
-  <path d="M37.5 16L22.5 35H33.5L30.5 50L45.5 31H34.5L37.5 16Z" fill="#ffffff" stroke="#ffffff" stroke-width="1.2" stroke-linejoin="round"/>
+  <rect width="64" height="64" rx="18" fill="url(#fav_bg)" stroke="rgba(129, 140, 248, 0.4)" stroke-width="1.5"/>
+  <path d="M32 12L48 21.5V40.5L32 50L16 40.5V21.5L32 12Z" stroke="url(#fav_flow)" stroke-width="3.5" stroke-linejoin="round" fill="rgba(99, 102, 241, 0.2)"/>
+  <path d="M32 18V31M32 31L21 38M32 31L43 38" stroke="url(#fav_flow)" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="32" cy="31" r="5" fill="#ffffff" filter="url(#fav_glow)"/>
+  <circle cx="32" cy="31" r="2.5" fill="#6366f1"/>
 </svg>
