@@ -98,8 +98,6 @@ const blueprintTemplates = [
     description:
       "Captures Stripe payment webhooks, runs Gemini risk analysis on customer IP/amount, sends Slack alerts, and routes valid orders to warehouse.",
     nodes: ["Stripe Webhook", "Schema Validator", "Gemini AI Risk", "Slack Alert", "Warehouse Sync"],
-    runs: "24.5k runs/mo",
-    rating: "4.9/5",
   },
   {
     id: "devops-incident",
@@ -108,8 +106,6 @@ const blueprintTemplates = [
     description:
       "Listens to Sentry & Datadog alerts, classifies error severity with AI Copilot, pages on-call via PagerDuty, and executes rollback script.",
     nodes: ["Alert Hook", "AI Error Diagnosis", "PagerDuty P1", "AWS Lambda Rollback", "Status Page Update"],
-    runs: "18.2k runs/mo",
-    rating: "5.0/5",
   },
   {
     id: "user-onboarding",
@@ -118,8 +114,6 @@ const blueprintTemplates = [
     description:
       "Triggers on user signup, provisions tenant database schemas, injects default credentials into Vault, and dispatches customized email sequences.",
     nodes: ["Auth0 Signup", "Tenant Provisioner", "Vault Credential", "Stripe Subscription", "Welcome Email"],
-    runs: "42.1k runs/mo",
-    rating: "4.8/5",
   },
   {
     id: "exec-report",
@@ -128,8 +122,6 @@ const blueprintTemplates = [
     description:
       "Nightly Quartz cron triggers database aggregations, generates executive AI highlights, renders branded PDF digests, and emails stakeholders.",
     nodes: ["Quartz Cron", "Mongo Aggregation", "AI Summary Generator", "PDF Builder", "Email Dispatch"],
-    runs: "12.8k runs/mo",
-    rating: "4.9/5",
   },
 ];
 
@@ -813,7 +805,9 @@ export default function LandingPage() {
                   <Tag color="purple" style={{ margin: 0, fontWeight: 700, borderRadius: 6 }}>
                     {bp.category}
                   </Tag>
-                  <span className="bp-rating">⭐ {bp.rating} ({bp.runs})</span>
+                  <Tag color="blue" style={{ margin: 0, fontWeight: 600, borderRadius: 6 }}>
+                    {bp.nodes.length} Steps
+                  </Tag>
                 </div>
 
                 <Title level={4} className="bp-title">

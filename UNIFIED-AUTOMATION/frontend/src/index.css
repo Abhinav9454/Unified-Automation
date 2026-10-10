@@ -988,15 +988,6 @@ body[data-theme="dark"] .blueprint-card:hover {
   margin-bottom: 12px;
 }
 
-.bp-rating {
-  font-size: 12px;
-  font-weight: 600;
-  color: #64748b;
-}
-
-body[data-theme="dark"] .bp-rating {
-  color: #fbbf24;
-}
 
 .bp-title {
   margin: 0 0 8px !important;
