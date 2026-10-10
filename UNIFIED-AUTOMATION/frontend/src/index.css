@@ -2824,22 +2824,23 @@ body[data-theme="light"] .auth-card .ant-input-affix-wrapper {
   display: grid;
   gap: 18px;
   padding: 42px 38px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: 28px;
   background:
-    linear-gradient(145deg, rgba(13, 20, 40, 0.92), rgba(24, 34, 68, 0.85)),
-    radial-gradient(circle at top right, rgba(99, 102, 241, 0.35), transparent 55%);
-  color: #f8fafc;
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    linear-gradient(145deg, #090e24 0%, #151d3b 100%),
+    radial-gradient(circle at top right, rgba(99, 102, 241, 0.4), transparent 60%);
+  color: #ffffff !important;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.25);
   backdrop-filter: blur(24px);
 }
 
 .auth-proof-kicker {
-  color: #a5b4fc !important;
+  color: #818cf8 !important;
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
+  display: block;
 }
 
 .auth-proof-panel h1,
@@ -2851,6 +2852,15 @@ body[data-theme="light"] .auth-card .ant-input-affix-wrapper {
   font-weight: 800 !important;
   font-size: 34px !important;
   line-height: 1.25 !important;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+}
+
+.auth-proof-panel p,
+.auth-proof-desc {
+  color: rgba(255, 255, 255, 0.88) !important;
+  font-size: 15px !important;
+  line-height: 1.6 !important;
+  margin: 0 !important;
 }
 
 .auth-proof-grid {
@@ -2862,10 +2872,10 @@ body[data-theme="light"] .auth-card .ant-input-affix-wrapper {
 
 .auth-proof-metric {
   padding: 18px 16px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(10px);
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(12px);
 }
 
 .auth-proof-metric strong {
@@ -2877,7 +2887,7 @@ body[data-theme="light"] .auth-card .ant-input-affix-wrapper {
 }
 
 .auth-proof-metric span {
-  color: rgba(255, 255, 255, 0.85) !important;
+  color: rgba(255, 255, 255, 0.88) !important;
   font-size: 12px;
   font-weight: 500;
 }

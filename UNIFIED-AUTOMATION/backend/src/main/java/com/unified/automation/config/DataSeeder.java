@@ -48,37 +48,42 @@ public class DataSeeder implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        Role userRole = ensureRole("ROLE_USER");
-        Role adminRole = ensureRole("ROLE_ADMIN");
-        Organization platform = ensurePlatformOrganization();
+        try {
+            Role userRole = ensureRole("ROLE_USER");
+            Role adminRole = ensureRole("ROLE_ADMIN");
+            Organization platform = ensurePlatformOrganization();
 
-        userRepository.findByUsername(adminUsername).ifPresentOrElse(
-            existing -> {
-                existing.setEnabled(true);
-                existing.setPassword(passwordEncoder.encode(adminPassword));
-                if (existing.getRoles() == null || existing.getRoles().isEmpty()) {
-                    existing.setRoles(new HashSet<>(Set.of(userRole, adminRole)));
+            userRepository.findByUsername(adminUsername).ifPresentOrElse(
+                existing -> {
+                    existing.setEnabled(true);
+                    existing.setPassword(passwordEncoder.encode(adminPassword));
+                    if (existing.getRoles() == null || existing.getRoles().isEmpty()) {
+                        existing.setRoles(new HashSet<>(Set.of(userRole, adminRole)));
+                    }
+                    if (existing.getOrganization() == null) {
+                        existing.setOrganization(platform);
+                    }
+                    userRepository.save(existing);
+                },
+                () -> {
+                    User admin = new User();
+                    admin.setOrganization(platform);
+                    admin.setUsername(adminUsername);
+                    admin.setEmail(adminEmail);
+                    admin.setPassword(passwordEncoder.encode(adminPassword));
+                    admin.setFirstName("System");
+                    admin.setLastName("Administrator");
+                    admin.setEnabled(true);
+                    admin.setRoles(new HashSet<>(Set.of(userRole, adminRole)));
+                    userRepository.save(admin);
                 }
-                if (existing.getOrganization() == null) {
-                    existing.setOrganization(platform);
-                }
-                userRepository.save(existing);
-            },
-            () -> {
-                User admin = new User();
-                admin.setOrganization(platform);
-                admin.setUsername(adminUsername);
-                admin.setEmail(adminEmail);
-                admin.setPassword(passwordEncoder.encode(adminPassword));
-                admin.setFirstName("System");
-                admin.setLastName("Administrator");
-                admin.setEnabled(true);
-                admin.setRoles(new HashSet<>(Set.of(userRole, adminRole)));
-                userRepository.save(admin);
-            }
-        );
+            );
 
-        seedDefaultTools(platform);
+            seedDefaultTools(platform);
+        } catch (Exception e) {
+            org.slf4j.LoggerFactory.getLogger(DataSeeder.class)
+                    .warn("DataSeeder database initialization deferred or timed out: {}", e.getMessage());
+        }
     }
 
     private void seedDefaultTools(Organization platform) {

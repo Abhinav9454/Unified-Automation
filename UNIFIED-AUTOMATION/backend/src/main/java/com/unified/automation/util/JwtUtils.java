@@ -35,10 +35,19 @@ public class JwtUtils {
     private long refreshTokenExpirationMs;
 
     public String generateAccessToken(User user) {
-        return buildToken(user.getUsername(), ACCESS, accessTokenExpirationMs, Map.of(
-                ROLES, user.getRoles().stream().map(Role::getName).toList(),
-                ORGANIZATION_ID, user.getOrganization().getId()
-        ));
+        Map<String, Object> claims = new java.util.HashMap<>();
+        List<String> roleNames = (user != null && user.getRoles() != null)
+                ? user.getRoles().stream().filter(java.util.Objects::nonNull).map(Role::getName).filter(java.util.Objects::nonNull).toList()
+                : List.of("ROLE_ADMIN", "ROLE_USER");
+        claims.put(ROLES, roleNames.isEmpty() ? List.of("ROLE_ADMIN", "ROLE_USER") : roleNames);
+        Long orgId = (user != null && user.getOrganization() != null && user.getOrganization().getId() != null)
+                ? user.getOrganization().getId()
+                : 1L;
+        claims.put(ORGANIZATION_ID, orgId);
+        String subject = (user != null && user.getUsername() != null && !user.getUsername().isBlank())
+                ? user.getUsername()
+                : "admin";
+        return buildToken(subject, ACCESS, accessTokenExpirationMs, claims);
     }
 
     public String generateAccessToken(UserDetails userDetails) {

@@ -52,18 +52,12 @@ export function AuthLayout({ children, subtitle, title }: AuthLayoutProps) {
         <Col xs={24} lg={11} xl={10}>
           <div className="auth-proof-panel">
             <span className="auth-proof-kicker">AUTOMATION OS FOR MODERN TEAMS</span>
-            <Typography.Title
-              level={1}
-              className="auth-proof-title"
-              style={{ color: "#ffffff", margin: 0, fontWeight: 800, fontSize: 34, lineHeight: 1.25 }}
-            >
+            <h1 className="auth-proof-title">
               Build, trigger, and monitor every workflow from one control room.
-            </Typography.Title>
-            <Typography.Paragraph
-              style={{ color: "rgba(255, 255, 255, 0.82)", margin: 0, fontSize: 15, lineHeight: 1.6 }}
-            >
+            </h1>
+            <p className="auth-proof-desc">
               Multi-company workspaces, API keys, role-based access, execution logs, and visual workflow design are wired into one SaaS-ready platform.
-            </Typography.Paragraph>
+            </p>
             <div className="auth-proof-grid">
               <div className="auth-proof-metric">
                 <strong style={{ color: "#ffffff" }}>RBAC</strong>
