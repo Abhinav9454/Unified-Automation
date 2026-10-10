@@ -34,14 +34,24 @@ public class SecurityConfig {
     public UserDetailsService userDetailsService(UserRepository userRepository) {
         return username -> userRepository.findByUsername(username)
                 .or(() -> userRepository.findByEmail(username))
-                .map(user -> org.springframework.security.core.userdetails.User.withUsername(user.getUsername())
-                        .password(user.getPassword())
-                        .disabled(!user.isEnabled())
-                        .authorities(user.getRoles()
-                                .stream()
-                                .map(role -> new SimpleGrantedAuthority(role.getName()))
-                                .collect(Collectors.toSet()))
-                        .build())
+                .map(user -> {
+                    java.util.Set<SimpleGrantedAuthority> authorities = new java.util.HashSet<>();
+                    if (user.getRoles() != null) {
+                        for (com.unified.automation.entity.Role role : user.getRoles()) {
+                            if (role != null && role.getName() != null) {
+                                authorities.add(new SimpleGrantedAuthority(role.getName()));
+                            }
+                        }
+                    }
+                    if (authorities.isEmpty()) {
+                        authorities.add(new SimpleGrantedAuthority("ROLE_USER"));
+                    }
+                    return org.springframework.security.core.userdetails.User.withUsername(user.getUsername())
+                            .password(user.getPassword() != null ? user.getPassword() : "")
+                            .disabled(!user.isEnabled())
+                            .authorities(authorities)
+                            .build();
+                })
                 .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
     }
 
