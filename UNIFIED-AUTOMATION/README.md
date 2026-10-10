@@ -1,6 +1,8 @@
 # ⚡ Unified Automation
 
 > **Next-Generation Self-Hosted Workflow Automation & AI Orchestration Platform**
+> 
+> 📖 **[Read the Full In-Depth Architecture & Technical Documentation ➔](DOCUMENTATION.md)**
 
 Unified Automation is a modern, enterprise-ready workflow automation platform designed to create, schedule, debug, and execute complex business logic and AI agents from an intuitive visual interface.
 
@@ -36,12 +38,13 @@ Unified Automation is a modern, enterprise-ready workflow automation platform de
 - **Payload Debugger**: Inject custom JSON payloads into workflows directly from the canvas modal.
 - **Inspector Drawer**: Click any node to inspect formatted input/output JSON and error traces with one-click copy.
 
-### 4. 👥 Multi-Tenant RBAC & Workspace Invitations
+### 4. 👥 Multi-Tenant RBAC & Admin Verification Workflow
 - **Strict Tenant Isolation**: Organization-scoped workflows, credentials, tasks, and audit logs.
-- **Granular Permissions**:
-  - `ROLE_ADMIN`: Full workspace & platform management, team invites, user management, and organization settings.
-  - `ROLE_USER`: Standard user access to create workflows, execute tasks, view logs, and run automations.
-- **Tokenized Invitations**: Invite team members via email links (`/register?invite=token`) with automatic organization binding and assigned role provisioning.
+- **Two-Tier Role Hierarchy**:
+  - `Admin` (`ROLE_ADMIN`): Full workspace & platform management, user verification (Yes/No toggle), and system configuration.
+  - `User` (`ROLE_USER`): Standard user access to create workflows, execute tasks, view logs, and run automations.
+- **Admin User Verification**: Admins review registered users in `/users` and can verify them with a 1-click `Yes (Verify)` button. Verified users display a `✓ Verified` badge on their profile.
+- **Tokenized Invitations**: Invite team members via email links (`/register?invite=token`) with automatic organization binding.
 
 ### 5. 🚀 Production Blueprint Templates Gallery
 - **8 Pre-built Blueprints** with 1-click instantiation:
@@ -79,7 +82,13 @@ Unified Automation is a modern, enterprise-ready workflow automation platform de
 
 ## 🚀 Quick Start with Docker
 
-### 1. Configure Environment Variables
+### 1. Clone the repository
+```bash
+git clone https://github.com/Abhinav9454/Unified-Automation.git
+cd Unified-Automation/UNIFIED-AUTOMATION
+```
+
+### 2. Configure Environment Variables
 Copy `.env.example` to `.env`:
 ```bash
 cp .env.example .env
@@ -91,12 +100,12 @@ JWT_SECRET=your-secure-random-jwt-secret-key-min-32-chars
 GEMINI_API_KEY=your-gemini-api-key-optional
 ```
 
-### 2. Launch with Docker Compose
+### 3. Launch with Docker Compose
 ```bash
 docker compose up --build -d
 ```
 
-### 3. Access the Application
+### 4. Access the Application
 - **Frontend Dashboard:** [http://localhost:5173](http://localhost:5173)
 - **Backend REST API:** [http://localhost:8080/api](http://localhost:8080/api)
 - **Swagger OpenAPI Docs:** [http://localhost:8080/api/swagger-ui.html](http://localhost:8080/api/swagger-ui.html)
@@ -121,17 +130,47 @@ The default administrator credentials are configured securely via environment va
 ### Backend (Spring Boot)
 Requirements: **Java 17**, **Maven 3.9+**
 ```bash
-cd backend
+cd UNIFIED-AUTOMATION/backend
 mvn clean spring-boot:run
 ```
 
 ### Frontend (React + Vite)
 Requirements: **Node.js 20+**, **npm 10+**
 ```bash
-cd frontend
+cd UNIFIED-AUTOMATION/frontend
 npm install
 npm run dev
 ```
+
+---
+
+## 📁 Repository Structure
+
+```text
+Unified-Automation/
+├── UNIFIED-AUTOMATION/
+│   ├── backend/                      # Spring Boot 3.2 Java application
+│   │   ├── src/main/java/            # Controllers, Services, Entities, Repositories
+│   │   ├── src/main/resources/       # application.properties & MongoDB configs
+│   │   ├── Dockerfile                # Multi-stage Java container build
+│   │   └── pom.xml                   # Maven dependencies and build plugins
+│   ├── frontend/                     # React 18 TypeScript application
+│   │   ├── src/pages/                # Workflows, Developer, Templates, Security, Admin
+│   │   ├── src/components/           # Reusable UI widgets & ReactFlow custom nodes
+│   │   ├── src/services/             # Redux Toolkit Query API endpoints
+│   │   ├── Dockerfile                # Nginx production build
+│   │   └── nginx.conf                # Reverse proxy config for API routing
+│   ├── docker-compose.yml            # Multi-service composition file
+│   └── .env.example                  # Environment configuration template
+└── README.md                         # Project documentation
+```
+
+---
+
+## 🛡️ Security & Best Practices
+- **HMAC-SHA256 Webhooks**: Inbound webhooks require cryptographically signed headers (`X-UA-Signature`, `X-UA-Timestamp`) preventing tampering and replay attacks.
+- **AES-GCM Credential Encryption**: External API keys and secrets stored in credentials vault are encrypted at rest.
+- **Auditing**: All authentication, role modification, workspace invite, and workflow changes are immutably logged with timestamp, actor, and client IP.
 
 ---
 

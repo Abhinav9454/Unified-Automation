@@ -1,6 +1,8 @@
 # ⚡ Unified Automation
 
 > **Next-Generation Self-Hosted Workflow Automation & AI Orchestration Platform**
+> 
+> 📖 **[Read the Full In-Depth Architecture & Technical Documentation ➔](DOCUMENTATION.md)**
 
 Unified Automation is a modern, enterprise-ready workflow automation platform designed to create, schedule, debug, and execute complex business logic and AI agents from an intuitive visual interface.
 
@@ -36,12 +38,13 @@ Unified Automation is a modern, enterprise-ready workflow automation platform de
 - **Payload Debugger**: Inject custom JSON payloads into workflows directly from the canvas modal.
 - **Inspector Drawer**: Click any node to inspect formatted input/output JSON and error traces with one-click copy.
 
-### 4. 👥 Multi-Tenant RBAC & Workspace Invitations
+### 4. 👥 Multi-Tenant RBAC & Admin Verification Workflow
 - **Strict Tenant Isolation**: Organization-scoped workflows, credentials, tasks, and audit logs.
-- **Granular Permissions**:
-  - `ROLE_ADMIN`: Full workspace & platform management, team invites, user management, and organization settings.
-  - `ROLE_USER`: Standard user access to create workflows, execute tasks, view logs, and run automations.
-- **Tokenized Invitations**: Invite team members via email links (`/register?invite=token`) with automatic organization binding and assigned role provisioning.
+- **Two-Tier Role Hierarchy**:
+  - `Admin` (`ROLE_ADMIN`): Full workspace & platform management, user verification (Yes/No toggle), and system configuration.
+  - `User` (`ROLE_USER`): Standard user access to create workflows, execute tasks, view logs, and run automations.
+- **Admin User Verification**: Admins review registered users in `/users` and can verify them with a 1-click `Yes (Verify)` button. Verified users display a `✓ Verified` badge on their profile.
+- **Tokenized Invitations**: Invite team members via email links (`/register?invite=token`) with automatic organization binding.
 
 ### 5. 🚀 Production Blueprint Templates Gallery
 - **8 Pre-built Blueprints** with 1-click instantiation:
