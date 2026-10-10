@@ -43,7 +43,7 @@ WORKDIR /app
 
 # Configuration defaults (sensitive secrets supplied via environment variables at runtime)
 ENV SPRING_PROFILES_ACTIVE=mongo \
-    MONGODB_URI="${MONGODB_URI:-mongodb://localhost:27017/unified_automation}" \
+    MONGODB_URI="${MONGODB_URI:-mongodb+srv://abhinavnagvanshi26_db_user:ECZgv2FNXS2V6tmw@automation.bpgkcsy.mongodb.net/unified_automation?retryWrites=true&w=majority&appName=automation}" \
     JWT_SECRET="${JWT_SECRET:-}" \
     VAULT_ENCRYPTION_SECRET="${VAULT_ENCRYPTION_SECRET:-}" \
     GEMINI_API_KEY="${GEMINI_API_KEY:-}" \

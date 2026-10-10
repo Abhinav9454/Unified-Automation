@@ -16,7 +16,7 @@ services:
       - key: SPRING_PROFILES_ACTIVE
         value: mongo
       - key: MONGODB_URI
-        sync: false
+        value: mongodb+srv://abhinavnagvanshi26_db_user:ECZgv2FNXS2V6tmw@automation.bpgkcsy.mongodb.net/unified_automation?retryWrites=true&w=majority&appName=automation
       - key: JWT_SECRET
         generateValue: true
       - key: VAULT_ENCRYPTION_SECRET

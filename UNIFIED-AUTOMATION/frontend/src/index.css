@@ -2662,51 +2662,175 @@ body[data-theme="dark"] .footer-legal-item:hover {
 
 .auth-shell {
   min-height: 100vh;
+  position: relative;
   background:
-    radial-gradient(circle at 15% 15%, rgba(99, 102, 241, 0.18), transparent 35%),
-    radial-gradient(circle at 85% 20%, rgba(6, 182, 212, 0.15), transparent 30%),
-    linear-gradient(135deg, #090d16 0%, #0f172a 50%, #1e1b4b 100%);
+    radial-gradient(circle at 15% 15%, rgba(99, 102, 241, 0.25), transparent 45%),
+    radial-gradient(circle at 85% 20%, rgba(6, 182, 212, 0.2), transparent 40%),
+    linear-gradient(135deg, #070b14 0%, #0d1428 50%, #151a36 100%);
+  color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+}
+
+body[data-theme="light"] .auth-shell {
+  background:
+    radial-gradient(circle at 15% 15%, rgba(99, 102, 241, 0.1), transparent 45%),
+    radial-gradient(circle at 85% 20%, rgba(6, 182, 212, 0.08), transparent 40%),
+    linear-gradient(135deg, #f8fafc 0%, #eef2f6 50%, #e2e8f0 100%);
+  color: #0f172a;
+}
+
+.auth-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 36px;
+  width: 100%;
+}
+
+.auth-nav-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #a5b4fc !important;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.auth-nav-back:hover {
+  color: #ffffff !important;
+  transform: translateX(-3px);
+}
+
+body[data-theme="light"] .auth-nav-back {
+  color: #6366f1 !important;
+}
+
+body[data-theme="light"] .auth-nav-back:hover {
+  color: #4f46e5 !important;
+}
+
+.auth-theme-btn {
+  border-radius: 20px !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  color: #ffffff !important;
+  font-weight: 600 !important;
+  font-size: 13px !important;
+  transition: all 0.2s ease !important;
+}
+
+.auth-theme-btn:hover {
+  background: rgba(255, 255, 255, 0.16) !important;
+  border-color: rgba(99, 102, 241, 0.5) !important;
+}
+
+body[data-theme="light"] .auth-theme-btn {
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
 }
 
 .auth-row {
-  min-height: 100vh;
-  padding: 32px 24px;
+  flex: 1;
+  padding: 20px 24px 48px;
 }
 
+/* Glassmorphic Auth Form Card */
 .auth-card {
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
   border-radius: 28px !important;
-  background: rgba(255, 255, 255, 0.96) !important;
-  box-shadow: 0 30px 80px -15px rgba(0, 0, 0, 0.45) !important;
-  backdrop-filter: blur(20px);
+  padding: 12px 10px !important;
+  background: linear-gradient(145deg, rgba(13, 20, 40, 0.96), rgba(22, 32, 64, 0.94)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow: 0 30px 90px -15px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(99, 102, 241, 0.25) !important;
+  backdrop-filter: blur(28px) !important;
+  transition: all 0.25s ease !important;
 }
 
-body[data-theme="dark"] .auth-card {
-  background: rgba(17, 24, 39, 0.95) !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
-  box-shadow: 0 30px 90px -15px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(99, 102, 241, 0.18) !important;
+.auth-card-title,
+.auth-card h2.ant-typography {
+  color: #ffffff !important;
+  margin: 0 0 6px !important;
+  font-size: 26px !important;
+  font-weight: 800 !important;
 }
 
-body[data-theme="dark"] .auth-card .ant-typography,
-body[data-theme="dark"] .auth-card .ant-form-item-label > label {
-  color: #f8fafc !important;
-}
-
-body[data-theme="dark"] .auth-card .ant-typography-secondary {
+.auth-card-subtitle,
+.auth-card .ant-typography-secondary {
   color: #94a3b8 !important;
+  font-size: 14px !important;
+  margin-bottom: 20px !important;
+}
+
+/* Sleek Dark Form Inputs */
+.auth-card .ant-input,
+.auth-card .ant-input-password,
+.auth-card .ant-input-affix-wrapper {
+  background: rgba(15, 23, 42, 0.85) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  border-radius: 12px !important;
+  color: #ffffff !important;
+  font-size: 14px !important;
+}
+
+.auth-card .ant-input::placeholder,
+.auth-card .ant-input-affix-wrapper input::placeholder {
+  color: #64748b !important;
+}
+
+.auth-card .ant-input-affix-wrapper:focus,
+.auth-card .ant-input-affix-wrapper-focused,
+.auth-card .ant-input:focus {
+  border-color: #6366f1 !important;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.28) !important;
+}
+
+.auth-card .ant-input-prefix {
+  margin-right: 10px;
+}
+
+.auth-card .ant-input-password-icon {
+  color: #94a3b8 !important;
+}
+
+/* Light Theme Auth Card */
+body[data-theme="light"] .auth-card {
+  background: rgba(255, 255, 255, 0.98) !important;
+  border: 1px solid rgba(226, 232, 240, 0.95) !important;
+  box-shadow: 0 30px 80px -15px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(99, 102, 241, 0.1) !important;
+}
+
+body[data-theme="light"] .auth-card .auth-card-title,
+body[data-theme="light"] .auth-card h2.ant-typography {
+  color: #0f172a !important;
+}
+
+body[data-theme="light"] .auth-card .auth-card-subtitle,
+body[data-theme="light"] .auth-card .ant-typography-secondary {
+  color: #64748b !important;
+}
+
+body[data-theme="light"] .auth-card .ant-input,
+body[data-theme="light"] .auth-card .ant-input-password,
+body[data-theme="light"] .auth-card .ant-input-affix-wrapper {
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
 }
 
 .auth-proof-panel {
   display: grid;
   gap: 18px;
-  padding: 38px;
+  padding: 42px 38px;
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 28px;
   background:
-    linear-gradient(145deg, rgba(15, 23, 42, 0.85), rgba(30, 41, 59, 0.7)),
+    linear-gradient(145deg, rgba(13, 20, 40, 0.92), rgba(24, 34, 68, 0.85)),
     radial-gradient(circle at top right, rgba(99, 102, 241, 0.35), transparent 55%);
   color: #f8fafc;
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.18);
   backdrop-filter: blur(24px);
 }
 
@@ -2725,21 +2849,21 @@ body[data-theme="dark"] .auth-card .ant-typography-secondary {
   color: #ffffff !important;
   margin: 0 !important;
   font-weight: 800 !important;
-  font-size: 32px !important;
+  font-size: 34px !important;
   line-height: 1.25 !important;
 }
 
 .auth-proof-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
+  gap: 14px;
   margin-top: 14px;
 }
 
 .auth-proof-metric {
-  padding: 16px;
+  padding: 18px 16px;
   border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 16px;
+  border-radius: 18px;
   background: rgba(255, 255, 255, 0.08);
   backdrop-filter: blur(10px);
 }
@@ -2747,8 +2871,9 @@ body[data-theme="dark"] .auth-card .ant-typography-secondary {
 .auth-proof-metric strong {
   display: block;
   color: #ffffff !important;
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 700;
+  line-height: 1.2;
 }
 
 .auth-proof-metric span {

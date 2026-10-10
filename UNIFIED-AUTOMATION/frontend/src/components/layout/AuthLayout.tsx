@@ -1,6 +1,11 @@
-import { Card, Col, Layout, Row, Typography } from "antd";
+import { ArrowLeftOutlined } from "@ant-design/icons";
+import { Button, Card, Col, Layout, Row, Typography } from "antd";
 import type { ReactNode } from "react";
-import logo from "../../assets/unified-automation-logo.svg";
+import { Link } from "react-router-dom";
+import { useAppDispatch, useAppSelector } from "../../store/hooks";
+import { setTheme } from "../../store/slices/uiSlice";
+import { ROUTES } from "../../utils/constants";
+import { BrandLogo } from "../common/BrandLogo";
 
 type AuthLayoutProps = {
   title: string;
@@ -9,20 +14,54 @@ type AuthLayoutProps = {
 };
 
 export function AuthLayout({ children, subtitle, title }: AuthLayoutProps) {
+  const dispatch = useAppDispatch();
+  const theme = useAppSelector((state) => state.ui.theme);
+  const isDark = theme === "dark";
+
+  const handleToggleTheme = () => {
+    const nextTheme = isDark ? "light" : "dark";
+    dispatch(setTheme(nextTheme));
+    if (typeof document !== "undefined") {
+      document.body.setAttribute("data-theme", nextTheme);
+    }
+    if (typeof window !== "undefined") {
+      localStorage.setItem("ua_theme", nextTheme);
+    }
+  };
+
   return (
     <Layout className="auth-shell">
-      <Row justify="center" align="middle" gutter={[28, 28]} className="auth-row">
-        <Col xs={24} lg={10} xl={9}>
+      {/* Top Header Bar */}
+      <div className="auth-top-bar">
+        <Link to={ROUTES.home} className="auth-nav-back">
+          <ArrowLeftOutlined />
+          <span>Back to Home</span>
+        </Link>
+        <Button
+          size="middle"
+          onClick={handleToggleTheme}
+          className="auth-theme-btn"
+          aria-label="Toggle Theme"
+        >
+          {isDark ? "☀️ Light Mode" : "🌙 Dark Mode"}
+        </Button>
+      </div>
+
+      <Row justify="center" align="middle" gutter={[32, 32]} className="auth-row">
+        {/* Left Side: Product OS Value Showcase */}
+        <Col xs={24} lg={11} xl={10}>
           <div className="auth-proof-panel">
-            <span className="auth-proof-kicker">Automation OS for modern teams</span>
+            <span className="auth-proof-kicker">AUTOMATION OS FOR MODERN TEAMS</span>
             <Typography.Title
               level={1}
               className="auth-proof-title"
-              style={{ color: "#ffffff", margin: 0, fontWeight: 800, fontSize: 32, lineHeight: 1.25 }}
+              style={{ color: "#ffffff", margin: 0, fontWeight: 800, fontSize: 34, lineHeight: 1.25 }}
             >
               Build, trigger, and monitor every workflow from one control room.
             </Typography.Title>
-            <Typography.Paragraph style={{ color: "rgba(255, 255, 255, 0.88)", margin: 0, fontSize: 15, lineHeight: 1.6 }}>
+            <Typography.Paragraph
+              style={{ color: "rgba(255, 255, 255, 0.82)", margin: 0, fontSize: 15, lineHeight: 1.6 }}
+            >
               Multi-company workspaces, API keys, role-based access, execution logs, and visual workflow design are wired into one SaaS-ready platform.
             </Typography.Paragraph>
             <div className="auth-proof-grid">
@@ -41,11 +80,19 @@ export function AuthLayout({ children, subtitle, title }: AuthLayoutProps) {
             </div>
           </div>
         </Col>
-        <Col xs={24} sm={20} md={14} lg={8} xl={7}>
-          <Card className="auth-card">
-            <img src={logo} alt="Unified Automation" className="auth-logo" />
-            <Typography.Title level={2}>{title}</Typography.Title>
-            <Typography.Paragraph type="secondary">{subtitle}</Typography.Paragraph>
+
+        {/* Right Side: Glassmorphic Auth Form Card */}
+        <Col xs={24} sm={20} md={14} lg={9} xl={8}>
+          <Card className="auth-card" bordered={false}>
+            <div style={{ marginBottom: 20 }}>
+              <BrandLogo size="md" clickable={false} showSubtitle={true} />
+            </div>
+            <Typography.Title level={2} className="auth-card-title">
+              {title}
+            </Typography.Title>
+            <Typography.Paragraph className="auth-card-subtitle">
+              {subtitle}
+            </Typography.Paragraph>
             {children}
           </Card>
         </Col>
