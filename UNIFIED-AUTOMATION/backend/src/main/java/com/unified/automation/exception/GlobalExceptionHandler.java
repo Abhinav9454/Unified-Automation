@@ -57,8 +57,17 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ApiResponse<Object>> handleAccessDenied(AccessDeniedException exception) {
+        String message = (exception.getMessage() != null && !exception.getMessage().isBlank())
+                ? exception.getMessage()
+                : "Access denied";
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                .body(ApiResponse.failure("Access denied", null));
+                .body(ApiResponse.failure(message, null));
+    }
+
+    @ExceptionHandler(RateLimitExceededException.class)
+    public ResponseEntity<ApiResponse<Object>> handleRateLimit(RateLimitExceededException exception) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .body(ApiResponse.failure(exception.getMessage(), null));
     }
 
     @ExceptionHandler({

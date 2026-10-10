@@ -1,0 +1,48 @@
+server:
+  port: ${SERVER_PORT:8080}
+  servlet:
+    context-path: /api
+  forward-headers-strategy: framework
+
+spring:
+  application:
+    name: UNIFIED-AUTOMATION
+  profiles:
+    active: mongo
+
+# Authentication & JWT Configuration
+# - HMAC-SHA512 with >= 64-byte Base64-decoded secret
+# - Access Token: 15 minutes (900000 ms)
+# - Refresh Token: 7 days (604800000 ms)
+jwt:
+  secret: ${JWT_SECRET:c2VjdXJlLXVuaWZpZWQtYXV0b21hdGlvbi1zZWNyZXQta2V5LTIwMjYtYXV0b21hdGlvbi1lbnRlcnByaXNlLXNlY3VyZS1hdXRoLWtleQ==}
+  access-token-expiration-ms: ${JWT_ACCESS_TOKEN_EXPIRATION_MS:900000}
+  refresh-token-expiration-ms: ${JWT_REFRESH_TOKEN_EXPIRATION_MS:604800000}
+
+# CORS Configuration
+# Supports comma-separated origins, wildcard patterns, credentials enabled
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:*}
+
+# Default Built-in Admin Configuration (In-Memory Fallback if MongoDB is unreachable)
+app:
+  admin:
+    default-username: ${ADMIN_DEFAULT_USERNAME:admin}
+    default-password: ${ADMIN_DEFAULT_PASSWORD:admin123}
+    default-email: ${ADMIN_DEFAULT_EMAIL:admin@unified-automation.local}
+  frontend:
+    url: ${APP_FRONTEND_URL:https://unified-automation.onrender.com}
+  backend:
+    url: ${APP_BACKEND_URL:https://unified-automation.onrender.com}
+
+# Actuator Health & Probes (Must be public at /api/actuator/health)
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true

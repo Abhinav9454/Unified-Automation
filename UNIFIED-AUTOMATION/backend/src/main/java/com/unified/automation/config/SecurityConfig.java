@@ -1,8 +1,10 @@
 package com.unified.automation.config;
 
-import com.unified.automation.repository.UserRepository;
+import com.unified.automation.service.MongoUserDetailsService;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.Customizer;
@@ -11,77 +13,45 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.web.filter.ForwardedHeaderFilter;
 
+import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfig {
 
-    @Bean
-    public UserDetailsService userDetailsService(UserRepository userRepository) {
-        return username -> {
-            try {
-                var userOpt = userRepository.findByUsername(username)
-                        .or(() -> userRepository.findByEmail(username));
-                if (userOpt.isPresent()) {
-                    var user = userOpt.get();
-                    java.util.Set<SimpleGrantedAuthority> authorities = new java.util.HashSet<>();
-                    if (user.getRoles() != null) {
-                        for (com.unified.automation.entity.Role role : user.getRoles()) {
-                            if (role != null && role.getName() != null) {
-                                authorities.add(new SimpleGrantedAuthority(role.getName()));
-                            }
-                        }
-                    }
-                    if (authorities.isEmpty()) {
-                        authorities.add(new SimpleGrantedAuthority("ROLE_USER"));
-                    }
-                    return org.springframework.security.core.userdetails.User.withUsername(user.getUsername())
-                            .password(user.getPassword() != null ? user.getPassword() : "")
-                            .disabled(!user.isEnabled())
-                            .authorities(authorities)
-                            .build();
-                }
-            } catch (Exception ignored) {
-                // Database connectivity or timeout fallback
-            }
+    @Value("${cors.allowed-origins:}")
+    private String corsAllowedOrigins;
 
-            if ("admin".equalsIgnoreCase(username) || "admin@unified-automation.local".equalsIgnoreCase(username)) {
-                return org.springframework.security.core.userdetails.User.withUsername("admin")
-                        .password(new BCryptPasswordEncoder().encode("admin123"))
-                        .authorities(List.of(new SimpleGrantedAuthority("ROLE_ADMIN"), new SimpleGrantedAuthority("ROLE_USER")))
-                        .build();
-            }
-
-            throw new UsernameNotFoundException("User not found: " + username);
-        };
-    }
+    @Value("${app.frontend.url:http://localhost:5173}")
+    private String frontendUrl;
 
     @Bean
-    public DaoAuthenticationProvider authenticationProvider(UserDetailsService userDetailsService,
-                                                            PasswordEncoder passwordEncoder) {
-        DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
-        provider.setUserDetailsService(userDetailsService);
-        provider.setPasswordEncoder(passwordEncoder);
-        return provider;
+    public ForwardedHeaderFilter forwardedHeaderFilter() {
+        return new ForwardedHeaderFilter();
     }
 
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    public DaoAuthenticationProvider authenticationProvider(MongoUserDetailsService userDetailsService,
+                                                            PasswordEncoder passwordEncoder) {
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
+        provider.setUserDetailsService(userDetailsService);
+        provider.setPasswordEncoder(passwordEncoder);
+        return provider;
     }
 
     @Bean
@@ -95,12 +65,22 @@ public class SecurityConfig {
                                                    JwtAuthenticationFilter jwtAuthenticationFilter) throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
-                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                .cors(Customizer.withDefaults())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authenticationProvider(authenticationProvider)
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(org.springframework.http.HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers("/auth/**", "/public/**", "/hooks/**", "/ws/**", "/actuator/**", "/swagger-ui.html", "/swagger-ui/**", "/api-docs/**", "/error").permitAll()
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers(
+                                "/auth/**",
+                                "/public/**",
+                                "/hooks/**",
+                                "/ws/**",
+                                "/actuator/**",
+                                "/swagger-ui.html",
+                                "/swagger-ui/**",
+                                "/api-docs/**",
+                                "/error"
+                        ).permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
@@ -108,26 +88,34 @@ public class SecurityConfig {
     }
 
     @Bean
-    public org.springframework.web.filter.ForwardedHeaderFilter forwardedHeaderFilter() {
-        return new org.springframework.web.filter.ForwardedHeaderFilter();
-    }
-
-    @org.springframework.beans.factory.annotation.Value("${cors.allowed-origins:*}")
-    private String allowedOrigins;
-
-    @Bean
     public CorsConfigurationSource corsConfigurationSource() {
-        CorsConfiguration configuration = new CorsConfiguration() {
-            @Override
-            public String checkOrigin(String requestOrigin) {
-                return requestOrigin != null ? requestOrigin : "*";
+        CorsConfiguration configuration = new CorsConfiguration();
+
+        List<String> origins = new ArrayList<>();
+        if (corsAllowedOrigins != null && !corsAllowedOrigins.trim().isEmpty() && !corsAllowedOrigins.trim().equals("*")) {
+            for (String origin : corsAllowedOrigins.split(",")) {
+                String trimmed = origin.trim();
+                if (!trimmed.isEmpty()) {
+                    origins.add(trimmed);
+                }
             }
-        };
-        configuration.addAllowedOriginPattern("*");
+        }
+
+        // Fallback to APP_FRONTEND_URL
+        if (origins.isEmpty() && frontendUrl != null && !frontendUrl.trim().isEmpty()) {
+            origins.add(frontendUrl.trim());
+        }
+
+        if (origins.isEmpty() || (corsAllowedOrigins != null && corsAllowedOrigins.trim().equals("*"))) {
+            configuration.setAllowedOriginPatterns(List.of("*"));
+        } else {
+            configuration.setAllowedOriginPatterns(origins);
+        }
+
+        configuration.setAllowCredentials(true);
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"));
         configuration.setAllowedHeaders(List.of("*"));
         configuration.setExposedHeaders(List.of("*"));
-        configuration.setAllowCredentials(true);
         configuration.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

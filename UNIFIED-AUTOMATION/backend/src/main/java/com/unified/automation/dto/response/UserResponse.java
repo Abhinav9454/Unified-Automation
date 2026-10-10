@@ -15,6 +15,7 @@ public class UserResponse {
     private String organizationName;
     private String organizationSlug;
     private boolean enabled;
+    private boolean isVerified;
     private String approvalStatus;
     private List<String> roles;
     private LocalDateTime createdAt;
@@ -64,6 +65,7 @@ public class UserResponse {
         this.organizationSlug = organizationSlug;
         this.enabled = enabled;
         this.approvalStatus = approvalStatus;
+        this.isVerified = "APPROVED".equalsIgnoreCase(approvalStatus);
         this.roles = roles;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
@@ -153,8 +155,16 @@ public class UserResponse {
         return approvalStatus != null ? approvalStatus : (enabled ? "APPROVED" : "PENDING");
     }
 
-    public void setApprovalStatus(String approvalStatus) {
-        this.approvalStatus = approvalStatus;
+    public boolean isVerified() {
+        return isVerified || "APPROVED".equalsIgnoreCase(approvalStatus);
+    }
+
+    public boolean getIsVerified() {
+        return isVerified();
+    }
+
+    public void setVerified(boolean isVerified) {
+        this.isVerified = isVerified;
     }
 
     public List<String> getRoles() {

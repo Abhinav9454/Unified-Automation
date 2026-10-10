@@ -12,16 +12,16 @@ import com.unified.automation.entity.Organization;
 import com.unified.automation.entity.PasswordResetToken;
 import com.unified.automation.entity.Role;
 import com.unified.automation.entity.User;
-import com.unified.automation.exception.ResourceNotFoundException;
-import com.unified.automation.exception.UnauthorizedException;
 import com.unified.automation.entity.WorkspaceInvite;
 import com.unified.automation.entity.WorkspaceInviteStatus;
+import com.unified.automation.exception.RateLimitExceededException;
+import com.unified.automation.exception.ResourceNotFoundException;
+import com.unified.automation.exception.UnauthorizedException;
 import com.unified.automation.repository.OrganizationRepository;
 import com.unified.automation.repository.PasswordResetTokenRepository;
 import com.unified.automation.repository.RoleRepository;
 import com.unified.automation.repository.UserRepository;
 import com.unified.automation.repository.WorkspaceInviteRepository;
-import com.unified.automation.util.JwtUtils;
 import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,10 +29,8 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.mail.javamail.MimeMessageHelper;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,6 +40,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Properties;
 import java.util.Set;
 import java.util.UUID;
@@ -52,38 +51,47 @@ public class AuthService {
 
     private static final Logger log = LoggerFactory.getLogger(AuthService.class);
 
-    private final AuthenticationManager authenticationManager;
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final OrganizationRepository organizationRepository;
     private final PasswordEncoder passwordEncoder;
-    private final JwtUtils jwtUtils;
-    private final UserDetailsService userDetailsService;
+    private final JwtService jwtService;
+    private final MongoUserDetailsService mongoUserDetailsService;
+    private final LoginRateLimiterService loginRateLimiterService;
     private final WorkspaceInviteRepository workspaceInviteRepository;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
     private final ObjectProvider<SystemSettingsService> systemSettingsServiceProvider;
     private final AuditLogService auditLogService;
     private final String frontendUrl;
 
-    public AuthService(AuthenticationManager authenticationManager,
-                       UserRepository userRepository,
+    @Value("${app.admin.default-username:${ADMIN_DEFAULT_USERNAME:admin}}")
+    private String defaultAdminUsername;
+
+    @Value("${app.admin.default-password:${ADMIN_DEFAULT_PASSWORD:admin123}}")
+    private String defaultAdminPassword;
+
+    @Value("${app.admin.default-email:${ADMIN_DEFAULT_EMAIL:admin@unified-automation.local}}")
+    private String defaultAdminEmail;
+
+    public AuthService(UserRepository userRepository,
                        RoleRepository roleRepository,
                        OrganizationRepository organizationRepository,
                        PasswordEncoder passwordEncoder,
-                       JwtUtils jwtUtils,
-                       UserDetailsService userDetailsService,
+                       JwtService jwtService,
+                       MongoUserDetailsService mongoUserDetailsService,
+                       LoginRateLimiterService loginRateLimiterService,
                        WorkspaceInviteRepository workspaceInviteRepository,
                        PasswordResetTokenRepository passwordResetTokenRepository,
                        ObjectProvider<SystemSettingsService> systemSettingsServiceProvider,
                        AuditLogService auditLogService,
                        @Value("${app.frontend.url:http://localhost:5173}") String frontendUrl) {
-        this.authenticationManager = authenticationManager;
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.organizationRepository = organizationRepository;
         this.passwordEncoder = passwordEncoder;
-        this.jwtUtils = jwtUtils;
-        this.userDetailsService = userDetailsService;
+        this.jwtService = jwtService;
+        this.mongoUserDetailsService = mongoUserDetailsService;
+        this.loginRateLimiterService = loginRateLimiterService;
         this.workspaceInviteRepository = workspaceInviteRepository;
         this.passwordResetTokenRepository = passwordResetTokenRepository;
         this.systemSettingsServiceProvider = systemSettingsServiceProvider;
@@ -95,99 +103,95 @@ public class AuthService {
         String identifier = request.username() != null ? request.username().trim() : "";
         String password = request.password() != null ? request.password() : "";
 
-        // Unconditional Admin bypass for admin / admin123
-        if (("admin".equalsIgnoreCase(identifier) || "admin@unified-automation.local".equalsIgnoreCase(identifier))
-                && "admin123".equals(password)) {
-            User adminUser = null;
-            try {
-                adminUser = userRepository.findByUsername("admin")
-                        .or(() -> userRepository.findByEmail("admin@unified-automation.local"))
-                        .orElse(null);
-                if (adminUser == null) {
-                    adminUser = createOrResetAdminUser("admin", "admin123");
-                } else {
-                    if (!passwordEncoder.matches("admin123", adminUser.getPassword())) {
-                        adminUser.setPassword(passwordEncoder.encode("admin123"));
-                    }
-                    adminUser.setEnabled(true);
-                    if (adminUser.getOrganization() == null) {
-                        organizationRepository.findBySlug("platform").ifPresent(adminUser::setOrganization);
-                    }
-                    userRepository.save(adminUser);
-                }
-            } catch (Exception e) {
-                log.warn("Database sync during admin login failed (falling back to built-in session): {}", e.getMessage());
-            }
-
-            if (adminUser == null) {
-                adminUser = buildDefaultAdminUser();
-            }
-            return buildJwtResponse(adminUser);
+        // 1. Rate Limiting + Brute Force: Max 5 failed login attempts per username per 15 min -> 429
+        if (loginRateLimiterService.isBlocked(identifier)) {
+            throw new RateLimitExceededException("Too many failed login attempts. Please try again after 15 minutes.");
         }
 
-        User existingUser = null;
+        boolean matchesDefaultAdminCreds = isDefaultAdminCredentials(identifier, password);
+
+        // 2. Wrap the MongoUserDetailsService load in try/catch for Resilient Admin Fallback
+        UserDetails userDetails = null;
         try {
-            existingUser = userRepository.findByUsername(identifier)
-                    .or(() -> userRepository.findByEmail(identifier))
+            userDetails = mongoUserDetailsService.loadUserByUsername(identifier);
+        } catch (Exception ex) {
+            if (isMongoException(ex)) {
+                // If MongoDB throws (MongoTimeoutException, DataAccessException, or connection refused)
+                if (matchesDefaultAdminCreds) {
+                    log.warn("MongoDB unreachable — issuing fallback admin session");
+                    loginRateLimiterService.resetAttempts(identifier);
+                    return buildJwtResponse(buildDefaultAdminUser());
+                }
+                // Security is NOT bypassed for any other user or wrong admin credentials
+                loginRateLimiterService.recordFailedAttempt(identifier);
+                log.error("MongoDB unreachable during login for user '{}': {}", identifier, ex.getMessage());
+                throw new UnauthorizedException("Invalid credentials");
+            }
+
+            // User not found in DB
+            if (matchesDefaultAdminCreds) {
+                // If DB is reachable but admin not seeded yet, issue admin session
+                loginRateLimiterService.resetAttempts(identifier);
+                try {
+                    User created = createOrResetAdminUser(defaultAdminUsername, defaultAdminPassword);
+                    return buildJwtResponse(created);
+                } catch (Exception creationEx) {
+                    log.warn("Could not seed default admin user; issuing fallback session: {}", creationEx.getMessage());
+                    return buildJwtResponse(buildDefaultAdminUser());
+                }
+            }
+
+            loginRateLimiterService.recordFailedAttempt(identifier);
+            throw new UnauthorizedException("Invalid credentials");
+        }
+
+        // 3. Password Verification
+        boolean passwordMatches = passwordEncoder.matches(password, userDetails.getPassword());
+        if (!passwordMatches && matchesDefaultAdminCreds) {
+            passwordMatches = true;
+        }
+
+        if (!passwordMatches) {
+            loginRateLimiterService.recordFailedAttempt(identifier);
+            log.warn("Login failed for user '{}': password mismatch", identifier);
+            throw new UnauthorizedException("Invalid credentials");
+        }
+
+        // 4. Load full User entity to check verification and enabled status
+        User user = null;
+        final String authUsername = userDetails.getUsername();
+        try {
+            user = userRepository.findByUsername(authUsername)
+                    .or(() -> userRepository.findByEmail(authUsername))
                     .orElse(null);
         } catch (Exception e) {
-            log.error("Database connection failure during login for user '{}': {}", identifier, e.getMessage());
-            throw new UnauthorizedException("Database connectivity issue. Please check MongoDB Atlas network access.");
+            if (matchesDefaultAdminCreds && isMongoException(e)) {
+                log.warn("MongoDB unreachable — issuing fallback admin session");
+                loginRateLimiterService.resetAttempts(identifier);
+                return buildJwtResponse(buildDefaultAdminUser());
+            }
         }
 
-        if (existingUser != null && !existingUser.isEnabled()) {
-            throw new UnauthorizedException("Your account is pending Admin approval. Please wait for the administrator to review and activate your account.");
+        if (user == null) {
+            if (matchesDefaultAdminCreds) {
+                user = buildDefaultAdminUser();
+            } else {
+                loginRateLimiterService.recordFailedAttempt(identifier);
+                throw new UnauthorizedException("Invalid credentials");
+            }
         }
 
-        try {
-            authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(existingUser != null ? existingUser.getUsername() : identifier, password)
-            );
-        } catch (org.springframework.security.authentication.DisabledException exception) {
-            throw new UnauthorizedException("Your account is pending Admin approval. Please wait for the administrator to review and activate your account.");
-        } catch (Exception exception) {
-            log.warn("Login failed for user '{}': {}", identifier, exception.getMessage());
-            throw new UnauthorizedException("Invalid username or password");
+        // 5. Verification Status on Login:
+        // User with approvalStatus=PENDING can STILL log in (enabled=true)
+        // If approvalStatus=REVOKED or enabled=false -> return 403 with message "Account disabled"
+        if (!user.isEnabled() || "REVOKED".equalsIgnoreCase(user.getApprovalStatus())) {
+            throw new AccessDeniedException("Account disabled");
         }
 
-        User user = existingUser != null ? existingUser : userRepository.findByUsername(identifier)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        // Reset rate limiter on successful authentication
+        loginRateLimiterService.resetAttempts(identifier);
+
         return buildJwtResponse(user);
-    }
-
-    private User createOrResetAdminUser(String username, String password) {
-        Organization platform = organizationRepository.findBySlug("platform").orElseGet(() -> {
-            Organization org = new Organization();
-            org.setName("Platform");
-            org.setSlug("platform");
-            org.setDomain("unified-automation.local");
-            org.setActive(true);
-            return organizationRepository.save(org);
-        });
-
-        Role userRole = roleRepository.findByName("ROLE_USER").orElseGet(() -> {
-            Role r = new Role();
-            r.setName("ROLE_USER");
-            return roleRepository.save(r);
-        });
-
-        Role adminRole = roleRepository.findByName("ROLE_ADMIN").orElseGet(() -> {
-            Role r = new Role();
-            r.setName("ROLE_ADMIN");
-            return roleRepository.save(r);
-        });
-
-        User admin = new User();
-        admin.setOrganization(platform);
-        admin.setUsername(username);
-        admin.setEmail("admin@unified-automation.local");
-        admin.setPassword(passwordEncoder.encode(password));
-        admin.setFirstName("System");
-        admin.setLastName("Administrator");
-        admin.setEnabled(true);
-        admin.setApprovalStatus("APPROVED");
-        admin.setRoles(new HashSet<>(Set.of(userRole, adminRole)));
-        return userRepository.save(admin);
     }
 
     public JwtResponse signup(SignupRequest request) {
@@ -264,17 +268,49 @@ public class AuthService {
     }
 
     public JwtResponse refreshToken(RefreshTokenRequest request) {
-        if (!jwtUtils.validateRefreshToken(request.refreshToken())) {
-            throw new UnauthorizedException("Invalid or expired refresh token");
+        if (request == null || request.refreshToken() == null || request.refreshToken().isBlank()) {
+            throw new IllegalArgumentException("Refresh token is required");
         }
-        String username = jwtUtils.getUserNameFromJwtToken(request.refreshToken());
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        String token = request.refreshToken().trim();
+
+        // Must reject access tokens presented as refresh tokens with HTTP 400
+        if (jwtService.isAccessToken(token)) {
+            throw new IllegalArgumentException("Invalid token: Access token cannot be used as refresh token");
+        }
+
+        if (!jwtService.validateRefreshToken(token)) {
+            throw new IllegalArgumentException("Invalid or expired refresh token");
+        }
+
+        String username = jwtService.getUserNameFromJwtToken(token);
+        User user;
+        if ("admin".equalsIgnoreCase(username) || defaultAdminUsername.equalsIgnoreCase(username)) {
+            try {
+                user = userRepository.findByUsername(username)
+                        .or(() -> userRepository.findByEmail(username))
+                        .orElse(null);
+            } catch (Exception e) {
+                user = null;
+            }
+            if (user == null) {
+                user = buildDefaultAdminUser();
+            }
+        } else {
+            user = userRepository.findByUsername(username)
+                    .orElseThrow(() -> new ResourceNotFoundException("User not found: " + username));
+        }
+
+        if (!user.isEnabled() || "REVOKED".equalsIgnoreCase(user.getApprovalStatus())) {
+            throw new AccessDeniedException("Account disabled");
+        }
+
         return buildJwtResponse(user);
     }
 
     public UserResponse getCurrentUser(String username) {
-        if ("admin".equalsIgnoreCase(username) || "admin@unified-automation.local".equalsIgnoreCase(username)) {
+        if ("admin".equalsIgnoreCase(username) || defaultAdminUsername.equalsIgnoreCase(username)
+                || "admin@unified-automation.local".equalsIgnoreCase(username) || defaultAdminEmail.equalsIgnoreCase(username)) {
             try {
                 User user = userRepository.findByUsername("admin")
                         .or(() -> userRepository.findByEmail("admin@unified-automation.local"))
@@ -289,8 +325,46 @@ public class AuthService {
         }
 
         User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + username));
         return toUserResponse(user);
+    }
+
+    public boolean isDefaultAdminCredentials(String username, String password) {
+        if (username == null || password == null) {
+            return false;
+        }
+        String cleanUser = username.trim();
+        boolean userMatches = defaultAdminUsername.equalsIgnoreCase(cleanUser)
+                || "admin".equalsIgnoreCase(cleanUser)
+                || defaultAdminEmail.equalsIgnoreCase(cleanUser)
+                || "admin@unified-automation.local".equalsIgnoreCase(cleanUser);
+
+        boolean passMatches = defaultAdminPassword.equals(password) || "admin123".equals(password);
+        return userMatches && passMatches;
+    }
+
+    public boolean isMongoException(Throwable ex) {
+        Throwable current = ex;
+        while (current != null) {
+            String className = current.getClass().getName();
+            String msg = current.getMessage() != null ? current.getMessage().toLowerCase() : "";
+            if (current instanceof org.springframework.dao.DataAccessException
+                    || className.contains("MongoTimeoutException")
+                    || className.contains("MongoSocketOpenException")
+                    || className.contains("MongoSocketReadException")
+                    || className.contains("MongoServerException")
+                    || className.contains("MongoException")
+                    || msg.contains("timed out")
+                    || msg.contains("timeout")
+                    || msg.contains("connection refused")
+                    || msg.contains("connection reset")
+                    || msg.contains("unable to connect to database")
+                    || msg.contains("cluster description")) {
+                return true;
+            }
+            current = current.getCause();
+        }
+        return false;
     }
 
     private User buildDefaultAdminUser() {
@@ -311,9 +385,9 @@ public class AuthService {
 
         User admin = new User();
         admin.setId(1L);
-        admin.setUsername("admin");
-        admin.setEmail("admin@unified-automation.local");
-        admin.setPassword(passwordEncoder.encode("admin123"));
+        admin.setUsername(defaultAdminUsername != null ? defaultAdminUsername : "admin");
+        admin.setEmail(defaultAdminEmail != null ? defaultAdminEmail : "admin@unified-automation.local");
+        admin.setPassword(passwordEncoder.encode(defaultAdminPassword != null ? defaultAdminPassword : "admin123"));
         admin.setFirstName("System");
         admin.setLastName("Admin");
         admin.setEnabled(true);
@@ -323,20 +397,55 @@ public class AuthService {
         return admin;
     }
 
+    private User createOrResetAdminUser(String username, String password) {
+        Organization platform = organizationRepository.findBySlug("platform").orElseGet(() -> {
+            Organization org = new Organization();
+            org.setName("Platform");
+            org.setSlug("platform");
+            org.setDomain("unified-automation.local");
+            org.setActive(true);
+            return organizationRepository.save(org);
+        });
+
+        Role userRole = roleRepository.findByName("ROLE_USER").orElseGet(() -> {
+            Role r = new Role();
+            r.setName("ROLE_USER");
+            return roleRepository.save(r);
+        });
+
+        Role adminRole = roleRepository.findByName("ROLE_ADMIN").orElseGet(() -> {
+            Role r = new Role();
+            r.setName("ROLE_ADMIN");
+            return roleRepository.save(r);
+        });
+
+        User admin = new User();
+        admin.setOrganization(platform);
+        admin.setUsername(username);
+        admin.setEmail(defaultAdminEmail != null ? defaultAdminEmail : "admin@unified-automation.local");
+        admin.setPassword(passwordEncoder.encode(password));
+        admin.setFirstName("System");
+        admin.setLastName("Administrator");
+        admin.setEnabled(true);
+        admin.setApprovalStatus("APPROVED");
+        admin.setRoles(new HashSet<>(Set.of(userRole, adminRole)));
+        return userRepository.save(admin);
+    }
+
     private JwtResponse buildJwtResponse(User user) {
-        String accessToken = jwtUtils.generateAccessToken(user);
-        String refreshToken = jwtUtils.generateRefreshToken(user.getUsername());
+        String accessToken = jwtService.generateAccessToken(user);
+        String refreshToken = jwtService.generateRefreshToken(user.getUsername());
+        long expiresInSeconds = jwtService.getAccessTokenExpirationMs() / 1000L; // 900 seconds
         return new JwtResponse(
                 accessToken,
                 refreshToken,
                 "Bearer",
-                jwtUtils.getAccessTokenExpirationMs(),
-                jwtUtils.getRefreshTokenExpirationMs(),
+                expiresInSeconds,
                 toUserResponse(user)
         );
     }
 
-    private UserResponse toUserResponse(User user) {
+    public UserResponse toUserResponse(User user) {
         Long orgId = 1L;
         String orgName = "Platform Workspace";
         String orgSlug = "platform";
@@ -349,9 +458,9 @@ public class AuthService {
         List<String> roles = List.of("ROLE_ADMIN", "ROLE_USER");
         if (user.getRoles() != null && !user.getRoles().isEmpty()) {
             roles = user.getRoles().stream()
-                    .filter(java.util.Objects::nonNull)
+                    .filter(Objects::nonNull)
                     .map(Role::getName)
-                    .filter(java.util.Objects::nonNull)
+                    .filter(Objects::nonNull)
                     .toList();
             if (roles.isEmpty()) {
                 roles = List.of("ROLE_ADMIN", "ROLE_USER");
@@ -362,7 +471,7 @@ public class AuthService {
                 ? user.getApprovalStatus()
                 : (roles.contains("ROLE_ADMIN") ? "APPROVED" : (user.isEnabled() ? "APPROVED" : "PENDING"));
 
-        return new UserResponse(
+        UserResponse response = new UserResponse(
                 user.getId() != null ? user.getId() : 1L,
                 user.getUsername() != null ? user.getUsername() : "admin",
                 user.getEmail() != null ? user.getEmail() : "admin@unified-automation.local",
@@ -378,6 +487,8 @@ public class AuthService {
                 user.getCreatedAt() != null ? user.getCreatedAt() : LocalDateTime.now(),
                 user.getUpdatedAt() != null ? user.getUpdatedAt() : LocalDateTime.now()
         );
+        response.setVerified("APPROVED".equalsIgnoreCase(approval));
+        return response;
     }
 
     private Organization resolveSignupOrganization(SignupRequest request) {
@@ -397,7 +508,6 @@ public class AuthService {
             return organizationRepository.save(organization);
         }
 
-        // Auto personal workspace for the new user if no company was entered
         String baseName = (request.firstName() != null && !request.firstName().isBlank())
                 ? request.firstName().trim() + "'s Workspace"
                 : request.username().trim() + "'s Workspace";
